@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 class MigrationCompatibilityTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     public function testLoginFormAndProtectedPages()
     {
         $this->get('/login')->assertStatus(200);
@@ -19,7 +21,6 @@ class MigrationCompatibilityTest extends TestCase
 
     public function testMigrationsAndUserAuthentication()
     {
-        $this->artisan('migrate', ['--force' => true]);
         foreach (['users', 'sensors', 'dashboards', 'widgets', 'scenarios', 'commands', 'spotify_configs'] as $table) {
             $this->assertTrue(Schema::hasTable($table), $table);
         }
@@ -43,7 +44,6 @@ class MigrationCompatibilityTest extends TestCase
 
     public function testMySensorsMessageFormatWithoutSendingToBroker()
     {
-        $this->artisan('migrate', ['--force' => true]);
         $message = new MSMessage(0);
         $message->set(12, 3, 'V_STATUS', 1);
         $message->setTopicPrefix('migration');

@@ -26,6 +26,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-
+        $this->app->bind(\SpotifyWebAPI\Session::class, function () {
+            return new \SpotifyWebAPI\Session(
+                (string) config('services.spotify.client_id'),
+                (string) config('services.spotify.client_secret'),
+                route('spotify_ok')
+            );
+        });
+        $this->app->bind(\PhpMqtt\Client\MqttClient::class, function () {
+            return new \PhpMqtt\Client\MqttClient(
+                config('mqtt.host'),
+                (int) config('mqtt.port')
+            );
+        });
     }
 }

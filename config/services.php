@@ -35,6 +35,11 @@ return [
         'secret' => env('STRIPE_SECRET'),
     ],
 
+    'events' => [
+        'id' => env('EVENT_API_ID'),
+        'key' => env('EVENT_API_KEY'),
+    ],
+
     'spotify' => [
         'client_id' => env('SPOTIFY_KEY'),
         'client_secret' => env('SPOTIFY_SECRET'),

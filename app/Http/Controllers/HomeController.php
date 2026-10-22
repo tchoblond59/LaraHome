@@ -42,9 +42,12 @@ class HomeController extends Controller
     public function api($api_id, Request $request)
     {
         $reponse = ["status" => "nok"];
-        if($api_id==env('EVENT_API_ID'))
+        if (is_string(config('services.events.id')) && config('services.events.id') !== ''
+            && hash_equals(config('services.events.id'), (string) $api_id))
         {
-            if($request->has('api_key') && $request->api_key=env('EVENT_API_KEY')) {
+            if (is_string(config('services.events.key')) && config('services.events.key') !== ''
+                && is_string($request->input('api_key'))
+                && hash_equals(config('services.events.key'), $request->input('api_key'))) {
                 $message = new Message();
                 $message->node_address = $request->node_id;
                 $message->sensor_address = $request->child_sensor_id;

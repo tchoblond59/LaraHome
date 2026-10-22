@@ -16,3 +16,6 @@ npm-debug.log
 /public/css/tchoblond59
 /v8-compile-cache-0
 laravel-echo-server.lock
+/.phpunit.cache/
+/.phpunit.result.cache
+/phpunit.xml.bak

@@ -14,11 +14,7 @@ class SpotifyController extends Controller
 {
     public function index()
     {
-        $session = new \SpotifyWebAPI\Session(
-            config('services.spotify.client_id'),
-            config('services.spotify.client_secret'),
-            route('spotify_ok')
-        );
+        $session = app(\SpotifyWebAPI\Session::class);
         $options = [
             'scope' => [
                 'playlist-read-private',
@@ -34,11 +30,7 @@ class SpotifyController extends Controller
 
     public function spotifyok(Request $request)
     {
-        $session = new \SpotifyWebAPI\Session(
-            config('services.spotify.client_id'),
-            config('services.spotify.client_secret'),
-            route('spotify_ok')
-        );
+        $session = app(\SpotifyWebAPI\Session::class);
         $session->requestAccessToken($request->code);
         $accessToken = $session->getAccessToken();
         $refreshToken = $session->getRefreshToken();
@@ -63,23 +55,19 @@ class SpotifyController extends Controller
     {
         $spotify_config = SpotifyConfig::first();
         try {
-            $api = new \SpotifyWebAPI\SpotifyWebAPI();
+            $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
             $api->setAccessToken($spotify_config->access_token);
         } catch (SpotifyWebAPIException $e) {
             if ($e->getCode() == 401)//Access token too old
             {
-                $session = new \SpotifyWebAPI\Session(
-                    config('services.spotify.client_id'),
-                    config('services.spotify.client_secret'),
-                    route('spotify_ok')
-                );
+                $session = app(\SpotifyWebAPI\Session::class);
                 $session->refreshAccessToken($spotify_config->refresh_token);
                 $accessToken = $session->getAccessToken();
-                $refreshToken = $session->getRefreshToken();
+                $refreshToken = $session->getRefreshToken() ?: $spotify_config->refresh_token;
                 $spotify_config->access_token = $accessToken;
                 $spotify_config->refresh_token = $refreshToken;
                 $spotify_config->save();
-                $api = new \SpotifyWebAPI\SpotifyWebAPI();
+                $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
                 $api->setAccessToken($spotify_config->access_token);
             }
         }
@@ -137,9 +125,9 @@ class SpotifyController extends Controller
             'search_track' => 'required',
         ]);
         $spotify_config = SpotifyConfig::first();
-        $api = new \SpotifyWebAPI\SpotifyWebAPI();
+        $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
         $api->setAccessToken($spotify_config->access_token);
-        $search = $api->search($request->search_track, ['type' => 'track']);
+        $search = $api->search($request->search_track, 'track');
         $tracks = $search->tracks->items;
         $view = view('spotify.tracks_result')->with(['tracks' => $tracks, 'spotify_config' => $spotify_config])->render();
         return response()->json(['html' => $view]);
@@ -151,9 +139,9 @@ class SpotifyController extends Controller
             'search_playlist' => 'required',
         ]);
         $spotify_config = SpotifyConfig::first();
-        $api = new \SpotifyWebAPI\SpotifyWebAPI();
+        $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
         $api->setAccessToken($spotify_config->access_token);
-        $search = $api->search($request->search_playlist, ['type' => 'playlist']);
+        $search = $api->search($request->search_playlist, 'playlist');
         $playlist = $search->playlists;
         $view = view('spotify.playlists_result')->with(['playlists' => $playlist->items, 'spotify_config' => $spotify_config])->render();
         return response()->json(['html' => $view]);

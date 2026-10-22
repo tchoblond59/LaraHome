@@ -1,0 +1,32 @@
+{
+    "name": "xzaero/netatmo-api",
+    "description": "The PHP SDK enables you to authenticate, authorize and use the Netatmo API easily.",
+    "keywords": [
+        "netatmo",
+        "API",
+        "SDK"
+    ],
+    "homepage": "https://github.com/xzaero/netatmp-api",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Netatmo Developers",
+            "homepage": "http://www.netatmo.com/"
+        },
+        {
+            "name": "Victor Gonzalez",
+            "email": "victor.gonzalezro+naapi@gmail.com"
+        }
+    ],
+    "minimum-stability": "dev",
+    "require": {
+        "php": "^8.2",
+        "ext-curl": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "xzaero\\Netatmo\\": "src/"
+        }
+    },
+    "version": "dev-master"
+}

@@ -14,5 +14,21 @@
             "url": "https://github.com/tchoblond59/SSTemp.git",
             "reference": "e9bc40a15b8d3d0c13e3bb954d09f5f68b7f04c3"
         }
+    },
+    {
+        "package": "tchoblond59/laralight",
+        "source": {
+            "type": "git",
+            "url": "https://github.com/tchoblond59/LaraLight.git",
+            "reference": "edfa0167c2439da05a5ce860c54bfde19f5ba5a7"
+        }
+    },
+    {
+        "package": "xzaero/netatmo-api",
+        "source": {
+            "type": "git",
+            "url": "https://github.com/XzAeRo/Netatmo-API-PHP.git",
+            "reference": "2383bf7d8639cbbf10b23381d407578ae0b0dc9f"
+        }
     }
 ]

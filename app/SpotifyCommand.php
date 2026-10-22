@@ -17,18 +17,14 @@ class SpotifyCommand extends Model implements CommandInterface
     {
         /***AUTH***/
         $spotify_config = SpotifyConfig::first();
-        $session = new \SpotifyWebAPI\Session(
-            config('services.spotify.client_id'),
-            config('services.spotify.client_secret'),
-            route('spotify_ok')
-        );
+        $session = app(\SpotifyWebAPI\Session::class);
         $session->refreshAccessToken($spotify_config->refresh_token);
         $accessToken = $session->getAccessToken();
-        $refreshToken = $session->getRefreshToken();
+        $refreshToken = $session->getRefreshToken() ?: $spotify_config->refresh_token;
         $spotify_config->access_token = $accessToken;
         $spotify_config->refresh_token = $refreshToken;
         $spotify_config->save();
-        $api = new \SpotifyWebAPI\SpotifyWebAPI();
+        $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
         $api->setAccessToken($spotify_config->access_token);
         /**********/
         $spotify_config->access_token = $accessToken;

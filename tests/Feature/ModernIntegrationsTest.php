@@ -1,0 +1,97 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Message;
+use App\Mqtt\MSMessage;
+use App\Mqtt\MqttSender;
+use App\Sensor;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
+use Mockery;
+use PhpMqtt\Client\ConnectionSettings;
+use PhpMqtt\Client\MqttClient;
+use Tchoblond59\LaraLight\Models\LaraLightConfig;
+use Tchoblond59\SSTemp\Models\SSTemp;
+use Tchoblond59\SSTemp\Models\SSTempConfig;
+use Tchoblond59\SSTemp\Models\SSTempEmail;
+use Tests\Fixtures\RecordingLight;
+use Tests\TestCase;
+
+class ModernIntegrationsTest extends TestCase
+{
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        RecordingLight::$levels = [];
+        parent::tearDown();
+    }
+
+    public function testTemperatureAlertsKeepThirtyMinuteCooldownAndRenderMail()
+    {
+        Carbon::setTestNow(Carbon::parse('2026-10-22 12:00:00'));
+        $sensor = Sensor::create(['node_address' => 12, 'sensor_address' => 3, 'name' => 'Test temperature', 'classname' => SSTemp::class]);
+        $message = new Message();
+        $message->forceFill(['node_address' => 12, 'sensor_address' => 3, 'command' => 1, 'ack' => 0, 'type' => 0, 'value' => '35']);
+        $message->save();
+        $settings = new SSTempConfig();
+        $settings->forceFill(['sensor_id' => $sensor->id, 'limit' => 30, 'last_send' => Carbon::now()->subMinutes(31)]);
+        $settings->save();
+        $email = new SSTempEmail();
+        $email->forceFill(['sstemp_config_id' => $settings->id, 'email' => 'alerts@example.test']);
+        $email->save();
+        config(['mail.default' => 'array', 'mail.mailers.array' => ['transport' => 'array'], 'mail.from.address' => 'larahome@example.test']);
+        $this->assertInstanceOf(Carbon::class, $settings->fresh()->last_send);
+        $settings->fresh()->sendAlert();
+        $messages = Mail::mailer()->getSymfonyTransport()->messages();
+        $this->assertCount(1, $messages);
+        $mail = $messages->first()->getOriginalMessage();
+        $this->assertSame('alerts@example.test', $mail->getTo()[0]->getAddress());
+        $this->assertSame('Alerte sonde température!', $mail->getSubject());
+        $this->assertStringContainsString('35°C', $mail->getHtmlBody());
+        $settings->fresh()->sendAlert();
+        $this->assertCount(1, Mail::mailer()->getSymfonyTransport()->messages());
+        Carbon::setTestNow(Carbon::now()->addMinutes(30));
+        $settings->fresh()->sendAlert();
+        $this->assertCount(2, Mail::mailer()->getSymfonyTransport()->messages());
+    }
+
+    public function testAutomaticLightShutdownHonoursElapsedTime()
+    {
+        Carbon::setTestNow(Carbon::parse('2026-10-22 12:00:00'));
+        $expiredId = null;
+        foreach ([31, 29, null] as $minutes) {
+            $sensor = Sensor::create(['node_address' => $minutes ?? 99, 'sensor_address' => 1, 'name' => 'Test light', 'classname' => RecordingLight::class]);
+            $settings = new LaraLightConfig();
+            $settings->forceFill(['relay_id' => $sensor->id, 'mode' => 'auto', 'state' => 1, 'delay' => 30, 'on_since' => $minutes === null ? null : Carbon::now()->subMinutes($minutes)]);
+            $settings->save();
+            if ($minutes === null) {
+                $this->assertNull($settings->fresh()->on_since);
+            } else {
+                $this->assertInstanceOf(Carbon::class, $settings->fresh()->on_since);
+            }
+            if ($minutes === 31) {
+                $expiredId = $sensor->id;
+            }
+        }
+        $this->artisan('laralight:auto_switch_off')->assertExitCode(0);
+        $this->assertSame([$expiredId => 0], RecordingLight::$levels);
+    }
+
+    public function testMqttPublisherKeepsWireTopicPayloadAndDisconnects()
+    {
+        config(['mqtt.topic' => 'migration']);
+        $mqtt = Mockery::mock(MqttClient::class);
+        $mqtt->shouldReceive('connect')->once()->with(Mockery::type(ConnectionSettings::class), true);
+        $mqtt->shouldReceive('publish')->once()->with('migration/12/3/1/1/2', '1', 0, false);
+        $mqtt->shouldReceive('disconnect')->once();
+        $this->app->instance(MqttClient::class, $mqtt);
+        $message = new MSMessage(0);
+        $message->set(12, 3, 'V_STATUS', 1);
+        $message->setMessage('1');
+        MqttSender::sendMessage($message);
+        $this->assertTrue(true);
+    }
+}
