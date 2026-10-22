@@ -31,7 +31,6 @@ Route::get('/error/{code}', function($code){
     Route::post('/dashboard/deleteScenario/{id}', 'DashboardController@deleteScenario');
 
 
-    Route::get('/widget/SSTemp/{id}', 'SSTempController@configureWidget');
 
     Route::get('/sensors', 'SensorController@index');
     Route::get('/sensor/add', 'SensorController@create');

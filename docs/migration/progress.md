@@ -1,0 +1,10 @@
+# Résultats de migration
+
+Les tests tournent dans des conteneurs sans réseau, avec une base SQLite en mémoire et une clé réservée aux tests. Aucun équipement ni service de production n’est contacté.
+
+Pour résoudre les dépendances des paliers historiques non maintenus, `composer update --no-blocking` est utilisé explicitement et uniquement pour ces commandes. Cette exception ne doit pas être utilisée pour la résolution finale de Laravel 12. Les anciens runtimes et verrous restent des étapes de migration locales.
+
+| Palier | PHP | Résultat |
+| --- | --- | --- |
+| 5.7.29 | 7.4 | 5 tests, 23 assertions. Correction du test d’accueil : redirection vers login conforme au contrôleur. |
+| 5.8.38 | 7.4 | 5 tests, 23 assertions ; découverte des plugins et liste des routes. Carbon 2 ; actualisation des dépendances et plugins amont. Suppression de la route SSTemp erronée qui masquait celle du plugin. |
