@@ -28,6 +28,12 @@ class MigrationCompatibilityTest extends TestCase
             'email' => 'migration@example.test',
             'password' => Hash::make('migration-test-password'),
         ]);
+        $role = \Spatie\Permission\Models\Role::create(['name' => 'operator', 'guard_name' => 'web']);
+        $permission = \Spatie\Permission\Models\Permission::create(['name' => 'view sensors', 'guard_name' => 'web']);
+        $role->givePermissionTo($permission);
+        $user->assignRole($role);
+        $this->assertTrue($user->fresh()->hasPermissionTo('view sensors'));
+        $this->assertFalse($user->fresh()->hasRole('admin'));
         $this->post('/login', ['email' => $user->email, 'password' => 'migration-test-password'])
             ->assertStatus(302);
         $this->assertAuthenticatedAs($user);

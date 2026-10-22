@@ -43,7 +43,7 @@ class ConfigController extends Controller
             'id' => 'required'
         ]);
         $command = MSCommand::findOrFail($request->id);
-        $command->url = str_random(50);
+        $command->url = \Illuminate\Support\Str::random(50);
         $command->save();
         return redirect()->back();
 

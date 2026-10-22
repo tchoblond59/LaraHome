@@ -86,7 +86,7 @@ class ScenarioController extends Controller
     public function createShortcut($id)
     {
         $scenario = Scenario::findOrFail($id);
-        $scenario->url = str_random(50);
+        $scenario->url = \Illuminate\Support\Str::random(50);
         $scenario->save();
         return redirect()->back();
     }
