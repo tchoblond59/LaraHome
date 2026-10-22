@@ -6837,18 +6837,15 @@
         {
             "name": "tchoblond59/ssmotionsensor",
             "version": "dev-master",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/tchoblond59/SSMotionSensor.git",
-                "reference": "c3678b7630fc7d74fc10092792a0f879687e1a8b"
-            },
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSMotionSensor/zipball/c3678b7630fc7d74fc10092792a0f879687e1a8b",
-                "reference": "c3678b7630fc7d74fc10092792a0f879687e1a8b",
-                "shasum": ""
+                "type": "path",
+                "url": "local-plugins/ssmotionsensor",
+                "reference": "e313493ff6bcd52bde20f11fd7c6e41571a79ace"
             },
-            "default-branch": true,
+            "require": {
+                "laravel/framework": "^12.0",
+                "php": "~8.5.12"
+            },
             "type": "library",
             "extra": {
                 "laravel": {
@@ -6862,7 +6859,6 @@
                     "Tchoblond59\\SSMotionSensor\\": "src"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "authors": [
                 {
                     "name": "Julien Lamandin",
@@ -6870,11 +6866,10 @@
                 }
             ],
             "description": "Motion Sensor Widget for LaraHome",
-            "support": {
-                "issues": "https://github.com/tchoblond59/SSMotionSensor/issues",
-                "source": "https://github.com/tchoblond59/SSMotionSensor/tree/master"
-            },
-            "time": "2019-03-15T13:03:40+00:00"
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "tchoblond59/ssrelay",
@@ -6959,11 +6954,11 @@
             "dist": {
                 "type": "path",
                 "url": "local-plugins/sstemp",
-                "reference": "8a2cd3d0a75d4617b4c144bfae21e6347ec2d107"
+                "reference": "3d559ffc5e84ee2b56c91328d0211d5cee09af5c"
             },
             "require": {
-                "illuminate/support": "^9.0 || ^10.0 || ^11.0 || ^12.0",
-                "php": "^8.0.2"
+                "laravel/framework": "^12.0",
+                "php": "~8.5.12"
             },
             "type": "library",
             "extra": {

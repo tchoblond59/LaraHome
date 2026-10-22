@@ -13,7 +13,9 @@
             "type": "git",
             "url": "https://github.com/tchoblond59/SSTemp.git",
             "reference": "e9bc40a15b8d3d0c13e3bb954d09f5f68b7f04c3"
-        }
+        },
+        "local_revision": "cbae55cc5ac1edc1d9773c5fed8fc1da21b6aae7",
+        "local_branch": "migration/laravel-12"
     },
     {
         "package": "tchoblond59/laralight",
@@ -51,6 +53,16 @@
             "reference": "ab90f15d6fc540a33f6e5088d0a9122cf05a0f26"
         },
         "local_revision": "68af8da66bef525f408fa7ead249059ebf0fd525",
+        "local_branch": "migration/laravel-12"
+    },
+    {
+        "package": "tchoblond59/ssmotionsensor",
+        "source": {
+            "type": "git",
+            "url": "https://github.com/tchoblond59/SSMotionSensor.git",
+            "reference": "c3678b7630fc7d74fc10092792a0f879687e1a8b"
+        },
+        "local_revision": "c1b5c6d94142822d36ec316eb82e288085737824",
         "local_branch": "migration/laravel-12"
     }
 ]
