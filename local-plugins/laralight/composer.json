@@ -1,7 +1,7 @@
 {
     "name": "tchoblond59/laralight",
     "description": "Auto switch on light system for LaraHome",
-    "type": "LaraHome",
+    "type": "library",
     "license": "GPL-3.0-or-later",
     "authors": [
         {
@@ -15,8 +15,8 @@
         }
     },
     "require": {
-        "php": "^8.2",
-        "illuminate/support": "^11.0 || ^12.0"
+        "php": "~8.5.12",
+        "laravel/framework": "^12.0"
     },
     "extra": {
         "laravel": {

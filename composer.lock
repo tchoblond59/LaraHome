@@ -6763,13 +6763,13 @@
             "dist": {
                 "type": "path",
                 "url": "local-plugins/laralight",
-                "reference": "1bf32b24dc3082801a2a80a60228002c5f61a6f3"
+                "reference": "91934be3fe9ae1911a13c83bad07c496a9cf2922"
             },
             "require": {
-                "illuminate/support": "^11.0 || ^12.0",
-                "php": "^8.2"
+                "laravel/framework": "^12.0",
+                "php": "~8.5.12"
             },
-            "type": "larahome",
+            "type": "library",
             "extra": {
                 "laravel": {
                     "providers": [
@@ -6879,18 +6879,15 @@
         {
             "name": "tchoblond59/ssrelay",
             "version": "dev-master",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/tchoblond59/SSRelay.git",
-                "reference": "20520ab82e572ea6d736f868efb28a12a4e5d7fe"
-            },
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSRelay/zipball/20520ab82e572ea6d736f868efb28a12a4e5d7fe",
-                "reference": "20520ab82e572ea6d736f868efb28a12a4e5d7fe",
-                "shasum": ""
+                "type": "path",
+                "url": "local-plugins/ssrelay",
+                "reference": "867dc49b8a68726a7ca725dfb2ba534796fe7b09"
             },
-            "default-branch": true,
+            "require": {
+                "laravel/framework": "^12.0",
+                "php": "~8.5.12"
+            },
             "type": "library",
             "extra": {
                 "laravel": {
@@ -6904,7 +6901,6 @@
                     "Tchoblond59\\SSRelay\\": "src"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "GPL-3.0-or-later"
             ],
@@ -6915,28 +6911,24 @@
                 }
             ],
             "description": "Relay Plugin for LaraHome",
-            "support": {
-                "issues": "https://github.com/tchoblond59/SSRelay/issues",
-                "source": "https://github.com/tchoblond59/SSRelay/tree/master"
-            },
-            "time": "2020-03-26T13:32:17+00:00"
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "tchoblond59/ssrollershutter",
             "version": "dev-master",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/tchoblond59/SSRollerShutter.git",
-                "reference": "ab90f15d6fc540a33f6e5088d0a9122cf05a0f26"
-            },
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSRollerShutter/zipball/ab90f15d6fc540a33f6e5088d0a9122cf05a0f26",
-                "reference": "ab90f15d6fc540a33f6e5088d0a9122cf05a0f26",
-                "shasum": ""
+                "type": "path",
+                "url": "local-plugins/ssrollershutter",
+                "reference": "fa8a6c9af904c085ff0ddac939143aa84a78cd21"
             },
-            "default-branch": true,
-            "type": "plugin",
+            "require": {
+                "laravel/framework": "^12.0",
+                "php": "~8.5.12"
+            },
+            "type": "library",
             "extra": {
                 "laravel": {
                     "providers": [
@@ -6949,7 +6941,6 @@
                     "Tchoblond59\\SSRollerShutter\\": "src"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "authors": [
                 {
                     "name": "Julien Lamandin",
@@ -6957,11 +6948,10 @@
                 }
             ],
             "description": "Plugins that control roller shutter for LaraHome",
-            "support": {
-                "issues": "https://github.com/tchoblond59/SSRollerShutter/issues",
-                "source": "https://github.com/tchoblond59/SSRollerShutter/tree/master"
-            },
-            "time": "2019-07-03T15:17:12+00:00"
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "tchoblond59/sstemp",

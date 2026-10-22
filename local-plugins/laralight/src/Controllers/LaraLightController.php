@@ -153,7 +153,7 @@ class LaraLightController extends Controller
         $this->validate($request, [
             'id' => 'required|exists:widgets',
             'sensor_id' => 'required|exists:sensors,id',
-            'level' => 'required|min:0|max:100',
+            'level' => 'required|numeric|min:0|max:100',
         ]);
         $widget = Widget::findOrFail($request->id);
         $sensor = LaraLight::findOrFail($widget->sensor_id);

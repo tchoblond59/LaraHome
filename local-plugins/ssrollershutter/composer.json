@@ -1,0 +1,29 @@
+{
+    "name": "tchoblond59/ssrollershutter",
+    "description": "Plugins that control roller shutter for LaraHome",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Julien Lamandin",
+            "email": "julien.lamandin@gmail.com"
+        }
+    ],
+    "minimum-stability": "stable",
+    "require": {
+        "php": "~8.5.12",
+        "laravel/framework": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tchoblond59\\SSRollerShutter\\": "src"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Tchoblond59\\SSRollerShutter\\SSRollerShutterServiceProvider"
+            ]
+        }
+    },
+    "version": "dev-master"
+}
