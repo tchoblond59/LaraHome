@@ -1,0 +1,27 @@
+{
+    "name": "tchoblond59/sscompteur",
+    "description": "Power counter plugin for LaraHome",
+    "authors": [
+        {
+            "name": "Julien Lamandin",
+            "email": "julien.lamandin@gmail.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Tchoblond59\\SSCompteur\\": "src"
+        }
+    },
+    "require": {
+        "php": "^8.0.2",
+        "illuminate/support": "^9.0 || ^10.0 || ^11.0 || ^12.0"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Tchoblond59\\SSCompteur\\SSCompteurServiceProvider"
+            ]
+        }
+    },
+    "version": "dev-master"
+}

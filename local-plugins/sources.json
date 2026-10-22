@@ -1,0 +1,18 @@
+[
+    {
+        "package": "tchoblond59/sscompteur",
+        "source": {
+            "type": "git",
+            "url": "https://github.com/tchoblond59/SSCompteur.git",
+            "reference": "09706a8b9c20fcbe3ba21593711ff06339e8916f"
+        }
+    },
+    {
+        "package": "tchoblond59/sstemp",
+        "source": {
+            "type": "git",
+            "url": "https://github.com/tchoblond59/SSTemp.git",
+            "reference": "e9bc40a15b8d3d0c13e3bb954d09f5f68b7f04c3"
+        }
+    }
+]

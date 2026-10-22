@@ -24,7 +24,6 @@ Route::get('/error/{code}', function($code){
 
     Route::get('/dashboard/create', 'DashboardController@create');
     Route::post('/dashboard/create', 'DashboardController@store');
-    Route::get('/dashboard/edit/{id}', 'DashboardController@edit');
     Route::post('/dashboard/addwidget/{id}', 'DashboardController@addWidget');
     Route::post('/dashboard/deletewidget/{id}', 'DashboardController@deleteWidget');
     Route::post('/dashboard/addScenario/{id}', 'DashboardController@addScenario');
@@ -112,4 +111,3 @@ Route::middleware([])->group(function () {
     Route::post('/user/addRole/{id}', 'UserController@addRole');
     Route::post('/user/deleteRole/{id}', 'UserController@deleteRole');
 });
-Route::get('test', 'HomeController@test');

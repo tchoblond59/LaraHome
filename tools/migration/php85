@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+composer_binary="${COMPOSER_BINARY:-$(command -v composer)}"
+exec docker run --rm --user "$(id -u):$(id -g)" --network "${MIGRATION_NETWORK:-none}" -e COMPOSER_HOME=/tmp/composer -e APP_ENV=testing -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e CACHE_DRIVER=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync -v "$root:/app" -v "$composer_binary:/tmp/composer.phar:ro" -w /app larahome-migration:php85 php "$@"
