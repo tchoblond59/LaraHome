@@ -9,3 +9,4 @@ Pour résoudre les dépendances des paliers historiques non maintenus, `composer
 | 5.7.29 | 7.4 | 5 tests, 23 assertions. Correction du test d’accueil : redirection vers login conforme au contrôleur. |
 | 5.8.38 | 7.4 | 5 tests, 23 assertions ; découverte des plugins et liste des routes. Carbon 2 ; actualisation des dépendances et plugins amont. Suppression de la route SSTemp erronée qui masquait celle du plugin. |
 | v6.20.45 | 7.4 | 5 tests, 25 assertions ; migrations, authentification, rôles et permissions, routes et plugins validés. |
+| v7.30.7 | 7.4 | 5 tests, 25 assertions ; routes et découverte des plugins validées. Handler adapté à Throwable. |
