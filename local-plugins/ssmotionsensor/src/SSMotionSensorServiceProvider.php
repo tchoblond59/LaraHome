@@ -14,13 +14,13 @@ class SSMotionSensorServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        //$this->loadMigrationsFrom(__DIR__.'/migrations');
+        $this->loadRoutesFrom(__DIR__.'/routes.php');
 
         Event::listen('App\Events\MSMessageEvent', '\Tchoblond59\SSMotionSensor\EventListener\SSMotionSensorEventListener');
     }
 
-    public function register()
+    public function register(): void
     {
-
+        $this->app->tag(SSMotionSensorPlugin::class, \LaraHome\Contracts\Plugins\PluginInterface::class);
     }
 }

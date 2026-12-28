@@ -2,48 +2,34 @@
 
 namespace Tchoblond59\SSTemp\EventListener;
 
-use App\Sensor;
 use App\Events\MSMessageEvent;
+use App\Plugin;
 use Tchoblond59\SSTemp\Events\SSTempEvent;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Tchoblond59\SSTemp\Models\SSTemp;
+use Tchoblond59\SSTemp\SSTempPlugin;
 
 class SSTempEventListener
 {
-    /**
-     * Create the event listener.
-     *
-     * @return void
-     */
-    public function __construct()
+    public function handle(MSMessageEvent $event): void
     {
-        //
-    }
+        $message = $event->message;
+        $type = (int) $message->getType();
+        if ((int) $message->getCommand() !== 1 || ! in_array($type, [0, 1], true)
+            || ! Plugin::isEnabled(SSTempPlugin::ID)) {
+            return;
+        }
 
-    /**
-     * Handle the event.
-     *
-     * @param  MSMessageEvent  $event
-     * @return void
-     */
-    public function handle(MSMessageEvent $event)
-    {
-        $sensor = Sensor::where('node_address', '=', $event->message->getNodeId())->where('sensor_address', '=', $event->message->getChildId())->whereIn('classname', [SSTemp::class, '\\'.SSTemp::class])->first();
-        $msmessage = $event->message;
-        if($sensor && $msmessage->getCommand()==1 && ($msmessage->getType()==0 || $msmessage->getType()==1))
-        {
-            $type = 'temp';
-            if($msmessage->getType()==1)
-                $type = 'hum';
-            $sstemp_event = new SSTempEvent($sensor, $type, $msmessage->getMessage());
-            event($sstemp_event);
+        $sensor = SSTemp::where('node_address', $message->getNodeId())
+            ->where('sensor_address', $message->getChildId())
+            ->whereIn('classname', [SSTempPlugin::TYPE, SSTemp::class, '\\'.SSTemp::class])
+            ->first();
+        if (! $sensor) {
+            return;
+        }
 
-            $sstemp = SSTemp::find($sensor->id);
-            if($msmessage->getType() == 0 && $sstemp->config)
-            {
-                $sstemp->config->sendAlert();
-            }
+        event(new SSTempEvent($sensor, $type === 0 ? 'temp' : 'hum', $message->getMessage()));
+        if ($type === 0) {
+            $sensor->config?->sendAlert();
         }
     }
 }

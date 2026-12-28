@@ -89,6 +89,19 @@ try {
   assert.deepEqual(command, { action: 'on' })
   assert.equal(await relay.getAttribute('aria-checked'), 'true')
   assert(await relay.isDisabled())
+  data.props.widgets = [
+    { ...data.props.widgets[0], name: 'Sonde', kind: 'temperature', label: 'Température', component: 'thermometer', value: -2.5, humidity: 0, actions: [] },
+    { ...data.props.widgets[0], id: 2, sensorId: 2, name: 'Entrée', kind: 'motion', label: 'Présence', component: 'presence', value: 0, actions: [] },
+  ]
+  await page.reload()
+  for (const text of ['-2,5 °C', 'Humidité 0 %', 'Aucune']) {
+    await page.getByText(text, { exact: true }).waitFor({ timeout: 5000 })
+  }
+  assert.equal(await page.getByRole('switch').count(), 0)
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  data.props.widgets[1].value = null
+  await page.reload()
+  await page.getByText('Inconnue', { exact: true }).waitFor({ timeout: 5000 })
   for (const [component, props] of [
     ['Auth', { mode: 'login', userName: null }],
     ['Management', { section: 'user', action: 'create' }],

@@ -7,6 +7,7 @@ export type Widget = Named & Layout & {
   kind: 'light' | 'shutter' | 'counter' | 'relay' | 'temperature' | 'motion' | 'meter' | 'unknown'
   value: number | null
   mode?: string
+  humidity?: number | null
   component?: string
   label?: string
   actions?: { id: string; name: string }[]

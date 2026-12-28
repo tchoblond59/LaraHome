@@ -18,7 +18,6 @@ use UgoWarembourg\Compteurcycle\Models\CompteurCycleConfig;
 
 final class WidgetData
 {
-    private const READING_TYPES = ['temperature' => 0, 'motion' => 16];
 
     public function __construct(private DeviceRegistry $devices) {}
 
@@ -37,8 +36,6 @@ final class WidgetData
                 'tchoblond59/laralight:light' => 'light',
                 'tchoblond59/ssrollershutter:shutter' => 'shutter',
                 'ugowarembourg/compteurcycle:counter' => 'counter',
-                'tchoblond59/sstemp:temperature' => 'temperature',
-                'tchoblond59/ssmotionsensor:motion' => 'motion',
                 'tchoblond59/sscompteur:meter' => 'meter',
                 default => 'unknown',
             };
@@ -59,8 +56,7 @@ final class WidgetData
         $native = $widgets->filter(fn (Widget $w) => $w->sensor && $this->devices->supports($w->sensor->classname)
             && $this->devices->widget($w->sensor->classname));
         $disabled = $native->isEmpty() ? [] : Plugin::where('enable', false)->pluck('composer_name')->all();
-        $nodes = $groups->toBase()->only(array_keys(self::READING_TYPES))->collapse()
-            ->concat($native)->pluck('sensor.node_address')->unique();
+        $nodes = $native->pluck('sensor.node_address')->unique();
         $states = $nodes->isEmpty() ? collect() : SensorState::where('command', 1)->whereIn('node_address', $nodes)
             ->get()->keyBy(fn (SensorState $state) => SensorState::lookupKey($state->node_address, $state->sensor_address, $state->type));
 
@@ -84,7 +80,6 @@ final class WidgetData
                 ],
                 'meter' => ['settings' => "/widget/SSCompteur/$w->id", 'value' => SSCompteurHistory::where('sensor_id', $id)
                     ->where('created_at', '>=', now()->startOfMonth())->sum('kwh')],
-                'temperature', 'motion' => $this->reading($w, $kind, $states),
                 default => [],
             };
 
@@ -106,30 +101,22 @@ final class WidgetData
         $state = $device instanceof HasState ? $device->state() : null;
         $enabled = ! in_array(explode(':', $type)[0], $disabled, true);
         $settings = 'settings.'.$type;
-        $on = $state?->state['on'] ?? null;
+        $values = $state?->state ?? [];
+        $value = match ($definition->component) {
+            'switch' => $values['on'] ?? null,
+            'presence' => $values['detected'] ?? null,
+            'thermometer' => $values['temperature'] ?? null,
+            default => null,
+        };
 
         return [
             'component' => $definition->component,
             'label' => $definition->name,
-            'value' => $on === null ? null : (int) $on,
+            'value' => is_bool($value) ? (int) $value : $value,
+            'humidity' => $values['humidity'] ?? null,
             'description' => $state?->lastSeen?->format('d/m/Y H:i'),
             'actions' => $enabled ? array_values(array_map(fn ($action) => $action->definition(), DeviceActions::forDevice($device))) : [],
             'settings' => $enabled && $widget->id && Route::has($settings) ? route($settings, ['id' => $widget->id], false) : null,
-        ];
-    }
-
-    private function reading(Widget $widget, string $kind, Collection $states): array
-    {
-        $sensor = $widget->sensor;
-        $state = $states->get(SensorState::lookupKey($sensor->node_address, $sensor->sensor_address, self::READING_TYPES[$kind]));
-
-        return [
-            'value' => $state?->value,
-            'description' => $state?->received_at?->format('d/m/Y H:i'),
-            'settings' => match ($kind) {
-                'temperature' => "/widget/SSTemp/$widget->sensor_id",
-                'motion' => "/widget/ssmotion/infos/$widget->id",
-            },
         ];
     }
 }

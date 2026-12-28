@@ -77,7 +77,7 @@ flowchart LR
 
 En mode connecté, un seul service `larahome-mqtt` reçoit les mesures. Il remplace M2L et son API HTTP. Reverb assure le temps réel avec le client Laravel Echo dans Vue. Voir le [guide MQTT](docs/domotique.md) et le [déploiement](docs/deploiement.md).
 
-[SSRelay](local-plugins/ssrelay/README.md) est le premier plugin natif basé sur [larahome/contracts v0.1.0](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.1.0). Il déclare son équipement, son widget interrupteur et ses actions. Les six autres types utilisent encore les adaptateurs historiques. Le [guide des plugins](docs/plugins.md) détaille la découverte, les alias et la migration d’un plugin.
+Trois plugins utilisent [larahome/contracts v0.1.0](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.1.0). [SSRelay](local-plugins/ssrelay/README.md) montre comment piloter un équipement. [SSTemp](local-plugins/sstemp/README.md) affiche température et humidité et gère les alertes par courriel. [SSMotionSensor](local-plugins/ssmotionsensor/README.md) affiche la présence et les statistiques de détection. Les quatre autres types utilisent les adaptateurs historiques. Le [guide des plugins](docs/plugins.md) détaille la découverte, les alias et la migration.
 
 ## Vérifier une modification
 

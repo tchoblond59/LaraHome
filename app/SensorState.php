@@ -19,6 +19,17 @@ final class SensorState extends Model
             ->where('command', $command)->where('type', $type)->value('value');
     }
 
+    public static function reading(Sensor $sensor, int $type, ?\Illuminate\Support\Collection $readings = null): ?self
+    {
+        if ($readings !== null) {
+            return $readings->get(self::lookupKey($sensor->node_address, $sensor->sensor_address, $type));
+        }
+
+        return self::where('node_address', $sensor->node_address)
+            ->where('sensor_address', $sensor->sensor_address)
+            ->where('command', 1)->where('type', $type)->first();
+    }
+
     public static function lookupKey(int $node, int $child, int $type): string
     {
         return "$node:$child:$type";

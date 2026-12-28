@@ -128,18 +128,25 @@ class SensorStateTest extends TestCase
         $this->record('19');
         $this->record('20.5');
         $this->record('1', ['type' => 2]);
+        $this->record('0', ['type' => 1]);
+        $this->record('0', ['type' => 16]);
         $widgets = new \Illuminate\Database\Eloquent\Collection;
-        foreach ([SSTemp::class, SSRelay::class] as $index => $class) {
+        foreach ([SSTemp::class, SSRelay::class, SSMotionSensor::class] as $index => $class) {
             $sensor = new Sensor(['id' => $index + 1, 'node_address' => 3, 'sensor_address' => 4, 'classname' => $class]);
             $widgets->push((new Widget)->setRelation('sensor', $sensor));
         }
 
         $data = app(WidgetData::class);
         DB::enableQueryLog();
-        $values = $data->collect($widgets)->pluck('value')->all();
+        $cards = $data->collect($widgets);
+        $values = $cards->pluck('value')->all();
         $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
         DB::disableQueryLog();
-        $this->assertSame([20.5, 1.0], $values);
+        $this->assertSame([20.5, 1.0, 0.0], $values);
+        $this->assertSame(['thermometer', 'switch', 'presence'], $cards->pluck('component')->all());
+        $this->assertSame(0.0, $cards[0]['humidity']);
+        $this->assertSame([], $cards[0]['actions']);
+        $this->assertSame([], $cards[2]['actions']);
         $this->assertSame(1, substr_count($queries, 'sensor_states'));
         $this->assertStringNotContainsString('messages', $queries);
         $this->assertSame('20.5', (new SSTemp(['node_address' => 3, 'sensor_address' => 4]))->getLastTemperature());

@@ -62,7 +62,7 @@ function saveLayout() {
 }
 const groups = computed(() => [
   { id: 'all', label: 'Tout', count: items.value.length },
-  ...Object.entries({ light: 'Éclairages', shutter: 'Volets', counter: 'Portes', ...Object.fromEntries(items.value.filter(w => w.label).map(w => [w.kind, w.label!])), temperature: 'Température', motion: 'Présence', meter: 'Énergie', unknown: 'Autres' })
+  ...Object.entries({ light: 'Éclairages', shutter: 'Volets', counter: 'Portes', ...Object.fromEntries(items.value.filter(w => w.label).map(w => [w.kind, w.label!])), meter: 'Énergie', unknown: 'Autres' })
     .map(([id, label]) => ({ id, label, count: items.value.filter(w => w.kind === id).length })).filter(g => g.count),
 ])
 const visible = computed(() => filter.value === 'all' ? items.value : items.value.filter(w => w.kind === filter.value))

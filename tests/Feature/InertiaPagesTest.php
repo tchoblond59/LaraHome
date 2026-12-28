@@ -91,7 +91,12 @@ class InertiaPagesTest extends TestCase
         foreach (['relay' => 'widget/SSRelay', 'motion' => 'widget/ssmotion/infos', 'temperature' => 'widget/SSTemp',
             'light' => 'LaraLight/widget', 'shutter' => 'SSRollerShutter/config'] as $kind => $url) {
             $plugin = collect(config('plugins.legacy'))->first(fn ($entry) => $entry[0] === $kind);
-            $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'classname' => $kind === 'relay' ? \Tchoblond59\SSRelay\SSRelayPlugin::TYPE : $plugin[1]]);
+            $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'classname' => match ($kind) {
+                'relay' => \Tchoblond59\SSRelay\SSRelayPlugin::TYPE,
+                'temperature' => \Tchoblond59\SSTemp\SSTempPlugin::TYPE,
+                'motion' => \Tchoblond59\SSMotionSensor\SSMotionSensorPlugin::TYPE,
+                default => $plugin[1],
+            }]);
             $id = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => $kind]);
             $this->page('/'.$url.'/'.($kind === 'temperature' ? $sensor->id : $id), 'DeviceSettings');
         }

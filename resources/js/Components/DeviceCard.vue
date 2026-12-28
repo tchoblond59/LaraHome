@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import SensorWidget from './SensorWidget.vue'
 import SwitchWidget from './SwitchWidget.vue'
 import { Link } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
-import { ArrowDown, ArrowUp, Settings2, Square, Trash2, Thermometer, Activity, Zap, Radio } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Settings2, Square, Trash2, Zap, Radio } from '@lucide/vue'
 import { icons, type Change, type Widget } from '../dashboard'
 
 const props = defineProps<{ item: Widget; editing: boolean; busy: boolean }>()
@@ -62,9 +63,10 @@ function toggle() {
       </svg>
       <div><strong class="text-3xl">{{ item.value?.toLocaleString('fr-FR') ?? '—' }}</strong> cycles<p>{{ item.description }}</p></div>
     </div>
+    <SensorWidget v-else-if="item.component === 'thermometer' || item.component === 'presence'" :item="item"/>
     <div v-else class="my-auto py-5">
-      <component :is="item.kind === 'motion' ? Activity : item.kind === 'temperature' ? Thermometer : item.kind === 'meter' ? Zap : Radio" class="mb-2"/>
-      <strong class="text-2xl">{{ item.value == null ? '—' : item.kind === 'motion' ? (lit ? 'Détectée' : 'Aucune') : item.value + (item.kind === 'temperature' ? ' °C' : ' kWh') }}</strong>
+      <component :is="item.kind === 'meter' ? Zap : Radio" class="mb-2"/>
+      <strong class="text-2xl">{{ item.value == null ? '—' : item.value + ' kWh' }}</strong>
       <p class="text-sm">{{ item.description }}</p>
     </div>
     <input v-if="item.kind === 'light' || item.kind === 'shutter'" v-model.number="level" type="range" min="0" max="100" :disabled="busy" class="w-full cursor-pointer accent-teal-900" :aria-label="(item.kind === 'light' ? 'Luminosité ' : 'Fermeture ') + item.name" @change="emit('change', { action: item.kind === 'light' ? 'level' : 'position', value: level })">

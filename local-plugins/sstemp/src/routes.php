@@ -1,16 +1,15 @@
 <?php
 
+use App\Http\Middleware\AuthorizeDeviceSettings;
 use Illuminate\Support\Facades\Route;
+use Tchoblond59\SSTemp\Controllers\SSTempController;
+use Tchoblond59\SSTemp\SSTempPlugin;
 
-/**
- * Created by PhpStorm.
- * User: ugo
- * Date: 16/11/18
- * Time: 09:19
- */
-
-Route::group(['middleware' => ['web', 'auth', \App\Http\Middleware\AuthorizeDeviceSettings::class]], function () {
-    Route::post('/update/sstemp/{id}', [\Tchoblond59\SSTemp\Controllers\SSTempController::class, 'update']);
-    Route::post('/delete/sstemp/mail/{id}', [\Tchoblond59\SSTemp\Controllers\SSTempController::class, 'delete']);
+Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/widget/SSTemp/{id}', [SSTempController::class, 'legacy']);
+    Route::get('/widgets/temperature/{id}', [SSTempController::class, 'show'])->name('settings.'.SSTempPlugin::TYPE);
+    Route::middleware(AuthorizeDeviceSettings::class)->group(function () {
+        Route::post('/update/sstemp/{id}', [SSTempController::class, 'update']);
+        Route::post('/delete/sstemp/mail/{id}', [SSTempController::class, 'delete']);
+    });
 });
-

@@ -39,12 +39,23 @@ Le catalogue HTTP distant et l’installation de paquets depuis le navigateur on
 | `tchoblond59/laralight` | `light` | État, intensité et mode de la configuration du relais |
 | `tchoblond59/ssrollershutter` | `shutter` | Pourcentage de fermeture du volet |
 | `tchoblond59/ssrelay` | `relay` | État SET de type 2 |
-| `tchoblond59/sstemp` | `temperature` | Dernière mesure de température |
-| `tchoblond59/ssmotionsensor` | `motion` | Dernier état de mouvement |
+| `tchoblond59/sstemp` | `temperature` | Température et humidité, SET de types 0 et 1 |
+| `tchoblond59/ssmotionsensor` | `motion` | Présence, SET de type 16 |
 | `tchoblond59/sscompteur` | `meter` | Somme des kWh depuis le début du mois |
 | `ugowarembourg/compteurcycle` | `counter` | Nombre de cycles et état de porte |
 
 Netatmo est une dépendance d’intégration distincte. Le processus `mqtt:listen` émet `MSMessageEvent` localement. Les listeners tournent sans session HTTP dans un processus persistant. Éviter les états statiques et les traitements bloquants. Redémarrer `larahome-mqtt` après mise à jour des plugins.
+
+### Widgets de mesure et de présence
+
+[SSTemp](../local-plugins/sstemp/README.md) et [SSMotionSensor](../local-plugins/ssmotionsensor/README.md) fournissent des équipements `HasState` sans action. Leurs providers déclarent leurs routes de réglages et leurs widgets. [SensorWidget](../resources/js/Components/SensorWidget.vue) affiche les composants `thermometer` et `presence`.
+
+| Composant | Clés de DeviceState | Valeur inconnue |
+| --- | --- | --- |
+| `thermometer` | `temperature` en °C, `humidity` en % | Température inconnue, humidité masquée si absente |
+| `presence` | `detected` booléen | Aucune mesure, distincte de `false` |
+
+Le dashboard groupe les derniers états des trois plugins natifs en une requête. Dans un plugin, appeler `SensorState::reading($sensor, $type, $readings)`. Seule l’absence de collection déclenche une requête individuelle. Les dates affichées correspondent à la température ou au mouvement. Les deux widgets refusent les commandes. Les réglages restent soumis aux droits du tableau et à l’activation du plugin.
 
 ### Compatibilité des anciens capteurs
 

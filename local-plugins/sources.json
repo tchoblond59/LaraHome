@@ -16,7 +16,7 @@
             "url": "https://github.com/tchoblond59/SSTemp.git",
             "reference": "e9bc40a15b8d3d0c13e3bb954d09f5f68b7f04c3"
         },
-        "local_revision": "328a7bebe93005280bee2fff4e1c52df5f55542c",
+        "local_revision": "f3c74f6b49577596362bd174a88a53412f81b39c",
         "local_branch": "master"
     },
     {
@@ -64,7 +64,7 @@
             "url": "https://github.com/tchoblond59/SSMotionSensor.git",
             "reference": "c3678b7630fc7d74fc10092792a0f879687e1a8b"
         },
-        "local_revision": "1fb1083a14a5281c591d12881bf367b36036b6a1",
+        "local_revision": "cda8fb32d8549d0b5f52be10ed8612eda6adacdb",
         "local_branch": "master"
     }
 ]

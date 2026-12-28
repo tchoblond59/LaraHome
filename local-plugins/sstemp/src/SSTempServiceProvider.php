@@ -27,7 +27,8 @@ class SSTempServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function register()
+    public function register(): void
     {
+        $this->app->tag(SSTempPlugin::class, \LaraHome\Contracts\Plugins\PluginInterface::class);
     }
 }
