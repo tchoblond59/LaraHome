@@ -74,6 +74,22 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.getByText('Annuler', { exact: true }).click()
   assert.equal(await cells.first().getAttribute('data-widget'), '1')
+  for (const [component, props] of [
+    ['Auth', { mode: 'login', userName: null }],
+    ['Management', { section: 'user', action: 'create' }],
+    ['Automation', { section: 'scenario', scenarios: [{ id: 1, name: 'Matin' }] }],
+    ['Messages', { messages: { data: [], current_page: 1, last_page: 1 }, filters: {}, tab_commands: [], tab_types: [] }],
+    ['Plugins', { plugins: [] }],
+    ['Spotify', { preview: true }],
+    ['DeviceSettings', { widget: { id: 1, name: 'Cuisine', dashboard_id: 1 }, kind: 'light', periods: [] }],
+    ['Error', { code: 404 }],
+  ]) {
+    data.component = component
+    data.props = { errors: {}, userName: 'Camille', csrf: 'test', ...props }
+    await page.reload()
+    await page.locator('main h1').waitFor({ timeout: 4000 })
+    assert(await page.evaluate(() => !window.jQuery && document.documentElement.scrollWidth <= innerWidth), component)
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

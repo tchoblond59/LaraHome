@@ -45,4 +45,4 @@ En consultation, les filtres affichent les équipements d’un type donné. Le n
 
 Le bandeau **Aperçu local** indique que les nouvelles commandes sont simulées. **Réinitialiser** recharge les états sauvegardés et conserve la disposition. En mode connecté, **Actualiser** relit la base. L’envoi d’une commande ne garantit pas sa réalisation physique.
 
-Les liens de réglages avancés ouvrent encore les écrans historiques des plugins. Ils peuvent écrire dans la base ou essayer de contacter un service externe.
+La roue dentée ouvre les réglages Vue du plugin. On peut y renommer le widget et consulter les messages du capteur. En aperçu, les formulaires modifient la copie locale. Les actions qui envoient une configuration au matériel restent désactivées.

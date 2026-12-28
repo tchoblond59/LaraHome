@@ -64,7 +64,7 @@ final class WidgetData
                     'description' => $doors->get($id)?->compteurCycleState?->name,
                     'settings' => $doors->has($id) ? '/widget/infos/'.$doors[$id]->id.'?view=1' : null,
                 ],
-                'meter' => ['value' => SSCompteurHistory::where('sensor_id', $id)
+                'meter' => ['settings' => "/widget/SSCompteur/$w->id", 'value' => SSCompteurHistory::where('sensor_id', $id)
                     ->where('created_at', '>=', now()->startOfMonth())->sum('kwh')],
                 'relay', 'temperature', 'motion' => $this->reading($w, $kind),
                 default => [],
@@ -90,7 +90,11 @@ final class WidgetData
         return [
             'value' => $message?->value,
             'description' => $message?->created_at?->format('d/m/Y H:i'),
-            'settings' => $kind === 'relay' ? "/widget/SSRelay/$widget->id" : null,
+            'settings' => match ($kind) {
+                'relay' => "/widget/SSRelay/$widget->id",
+                'temperature' => "/widget/SSTemp/$widget->sensor_id",
+                'motion' => "/widget/ssmotion/infos/$widget->id",
+            },
         ];
     }
 }

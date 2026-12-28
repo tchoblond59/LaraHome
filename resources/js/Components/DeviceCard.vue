@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import { ArrowDown, ArrowUp, Settings2, Square, Trash2, Thermometer, Activity, Zap, Radio } from '@lucide/vue'
 import { icons, type Change, type Widget } from '../dashboard'
@@ -27,7 +28,7 @@ function toggle() {
         </div>
       </div>
       <button v-if="editing" class="icon text-red-800" :aria-label="'Retirer ' + item.name" @click="emit('remove')"><Trash2 :size="18"/></button>
-      <a v-else-if="item.settings" :href="item.settings" class="icon" :aria-label="'Réglages de ' + item.name"><Settings2 :size="17"/></a>
+      <Link v-else-if="item.settings" :href="item.settings" class="icon" :aria-label="'Réglages de ' + item.name"><Settings2 :size="17"/></Link>
     </div>
     <div v-if="item.kind === 'light' || item.kind === 'relay'" class="my-auto flex items-center justify-between gap-2 py-3">
       <div class="flex items-center gap-3">

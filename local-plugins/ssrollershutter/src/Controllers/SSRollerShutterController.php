@@ -50,47 +50,6 @@ class SSRollerShutterController extends Controller
         return json_encode('ok');
     }
 
-    public function config($id)
-    {
-        $widget = Widget::findOrFail($id);
-        $sensor = $widget->sensor;
-        $sensor = SSRollerShutter::find($sensor->id);
-        $last_current = Message::where('node_address', $sensor->node_address)
-            ->where('sensor_address', '6')
-            ->where('type', '17')
-            ->orderBy('created_at', 'desc')
-            ->first();
-        $last_temp = Message::where('node_address', $sensor->node_address)
-            ->where('sensor_address', '3')
-            ->where('type', '0')
-            ->orderBy('created_at', 'desc')
-            ->first();
-
-        if(!$last_current)
-        {
-            $current = '?';
-        }
-        else
-        {
-            $current = $last_current->value;
-        }
-
-        if(!$last_temp)
-        {
-            $temp = '?';
-        }
-        else
-        {
-            $temp = $last_temp->value;
-        }
-        return view('ssrollershutter::config')->with([
-            'last_current' => $current,
-            'last_temp' => $temp,
-            'sensor' => $sensor,
-            'widget' => $widget,
-        ]);
-    }
-
     public function calibrate($id)
     {
         $sensor = Sensor::find($id);

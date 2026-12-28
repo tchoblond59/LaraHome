@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -17,11 +18,11 @@ class RoleController extends Controller
     public function index()
     {
         $roles = Role::all();
-        return view('role.index')->with(['roles' => $roles]);
+        return Inertia::render('Management', ['section' => 'role', 'action' => 'index', 'roles' => $roles]);
     }
     public function create()
     {
-        return view('role.create');
+        return Inertia::render('Management', ['section' => 'role', 'action' => 'create']);
     }
 
     public function store(Request $request)
@@ -45,7 +46,7 @@ class RoleController extends Controller
         $role = Role::findOrFail($id);
         $permissions = $role->permissions->pluck('id')->toArray();//Array of all permission of this role
         $permissions = Permission::whereNotIn('id', $permissions)->get();//Get the permissions the role hasnt
-        return view('role.update')->with(['role' => $role,
+        return Inertia::render('Management', ['section' => 'role', 'action' => 'update', 'role' => $role,
         'permissions' => $permissions]);
     }
 

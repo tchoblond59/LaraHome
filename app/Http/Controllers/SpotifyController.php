@@ -7,7 +7,7 @@ use App\SpotifyCommand;
 use App\SpotifyConfig;
 use Illuminate\Http\Request;
 use SpotifyWebAPI\SpotifyWebAPI;
-use SpotifyWebAPI\SpotifyWebAPIAuthException;
+use Inertia\Inertia;
 use SpotifyWebAPI\SpotifyWebAPIException;
 
 class SpotifyController extends Controller
@@ -15,7 +15,11 @@ class SpotifyController extends Controller
     public function index()
     {
         $session = app(\SpotifyWebAPI\Session::class);
+        abort_if(config('plugins.preview'), 403);
+        $state = \Illuminate\Support\Str::random(40);
+        session()->put('spotify_state', $state);
         $options = [
+            'state' => $state,
             'scope' => [
                 'playlist-read-private',
                 'user-read-currently-playing',
@@ -24,13 +28,14 @@ class SpotifyController extends Controller
                 'user-read-recently-played',
             ],
         ];
-        header('Location: ' . $session->getAuthorizeUrl($options));
-        die();
+        return redirect()->away($session->getAuthorizeUrl($options));
     }
 
     public function spotifyok(Request $request)
     {
         $session = app(\SpotifyWebAPI\Session::class);
+        $state = $request->session()->pull('spotify_state');
+        abort_unless(is_string($state) && hash_equals($state, (string) $request->state), 403);
         $session->requestAccessToken($request->code);
         $accessToken = $session->getAccessToken();
         $refreshToken = $session->getRefreshToken();
@@ -46,43 +51,29 @@ class SpotifyController extends Controller
         return redirect()->route('spotify_config');
     }
 
-    public function test(Request $request)
-    {
-
-    }
-
     public function config(Request $request)
     {
-        $spotify_config = SpotifyConfig::first();
-        try {
-            $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
-            $api->setAccessToken($spotify_config->access_token);
-        } catch (SpotifyWebAPIException $e) {
-            if ($e->getCode() == 401)//Access token too old
-            {
-                $session = app(\SpotifyWebAPI\Session::class);
-                $session->refreshAccessToken($spotify_config->refresh_token);
-                $accessToken = $session->getAccessToken();
-                $refreshToken = $session->getRefreshToken() ?: $spotify_config->refresh_token;
-                $spotify_config->access_token = $accessToken;
-                $spotify_config->refresh_token = $refreshToken;
-                $spotify_config->save();
-                $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
-                $api->setAccessToken($spotify_config->access_token);
+        $config = SpotifyConfig::first();
+        $props = [
+            'device' => $config?->device_id, 'track' => $config?->track_id,
+            'devices' => [], 'tracks' => [], 'playlists' => [], 'connected' => false,
+        ];
+        if (!config('plugins.preview') && $config?->access_token) {
+            $api = app(SpotifyWebAPI::class);
+            $api->setAccessToken($config->access_token);
+            try {
+                $props['devices'] = $api->getMyDevices()->devices;
+                $props['tracks'] = collect($api->getMyRecentTracks()->items)->pluck('track')->filter()->values();
+                $props['playlists'] = $api->getMyPlaylists()->items;
+                $props['connected'] = true;
+            } catch (SpotifyWebAPIException $error) {
+                if ($error->getCode() != 401) {
+                    report($error);
+                }
             }
         }
-        $reponse = $api->getMyDevices();
-        $devices = $reponse->devices;
-        //$api->play($spotify_config->device_id, ['uris' => [$spotify_config->track_id]]);
-        $recent_tracks = $api->getMyRecentTracks()->items;
-        $playlist = $api->getMyPlaylists();
-        //dd($recent_tracks);
-        return view('spotify.config')->with([
-            'devices' => $devices,
-            'spotify_config' => $spotify_config,
-            'recent_tracks' => $recent_tracks,
-            'playlists' => $playlist->items,
-        ]);
+
+        return Inertia::render('Spotify', $props);
     }
 
     public function updateDefaultDevice(Request $request)
@@ -99,7 +90,7 @@ class SpotifyController extends Controller
             $spotify_config->device_id = $request->spotify_device_id;
             $spotify_config->save();
         }
-        return json_encode('ok');
+        return request()->header('X-Inertia') ? back() : response()->json('ok');
     }
 
     public function updateDefaultTrack(Request $request)
@@ -116,7 +107,7 @@ class SpotifyController extends Controller
             $spotify_config->track_id = $request->spotify_track_id;
             $spotify_config->save();
         }
-        return json_encode('ok');
+        return request()->header('X-Inertia') ? back() : response()->json('ok');
     }
 
     public function searchTrack(Request $request)
@@ -125,12 +116,12 @@ class SpotifyController extends Controller
             'search_track' => 'required',
         ]);
         $spotify_config = SpotifyConfig::first();
-        $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
+        abort_if(config('plugins.preview') || !$spotify_config?->access_token, 403);
+        $api = app(SpotifyWebAPI::class);
         $api->setAccessToken($spotify_config->access_token);
         $search = $api->search($request->search_track, 'track');
         $tracks = $search->tracks->items;
-        $view = view('spotify.tracks_result')->with(['tracks' => $tracks, 'spotify_config' => $spotify_config])->render();
-        return response()->json(['html' => $view]);
+        return response()->json(collect($tracks)->filter()->values());
     }
 
     public function searchPlaylist(Request $request)
@@ -139,12 +130,12 @@ class SpotifyController extends Controller
             'search_playlist' => 'required',
         ]);
         $spotify_config = SpotifyConfig::first();
-        $api = app(\SpotifyWebAPI\SpotifyWebAPI::class);
+        abort_if(config('plugins.preview') || !$spotify_config?->access_token, 403);
+        $api = app(SpotifyWebAPI::class);
         $api->setAccessToken($spotify_config->access_token);
         $search = $api->search($request->search_playlist, 'playlist');
         $playlist = $search->playlists;
-        $view = view('spotify.playlists_result')->with(['playlists' => $playlist->items, 'spotify_config' => $spotify_config])->render();
-        return response()->json(['html' => $view]);
+        return response()->json(collect($playlist->items)->filter()->values());
     }
 
     public function createAction(Request $request)

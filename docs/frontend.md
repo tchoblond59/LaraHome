@@ -10,7 +10,24 @@
 4. La vue racine [app.blade.php](../resources/views/app.blade.php) charge [main.ts](../resources/js/main.ts). Vite résout les pages de `resources/js/Pages` avec `import.meta.glob`.
 5. [Dashboard.vue](../resources/js/Pages/Dashboard.vue) gère les filtres, les formulaires et les commandes. [WidgetGrid.vue](../resources/js/Components/WidgetGrid.vue) organise les cartes. [DeviceCard.vue](../resources/js/Components/DeviceCard.vue) affiche une carte et émet les intentions de l’utilisateur.
 
-L’accueil et les tableaux utilisent Vue 3, Inertia 3 et TypeScript. Le CSS de [resources/css/app.css](../resources/css/app.css) charge Tailwind 4 et déclare les dossiers de composants à analyser. Les pages de réglages historiques utilisent encore Blade et leurs propres fichiers compilés. Garder les assets des pages existantes tant qu’elles les utilisent.
+L’accueil et les tableaux utilisent Vue 3, Inertia 3 et TypeScript. Le CSS de [resources/css/app.css](../resources/css/app.css) charge Tailwind 4 et déclare les dossiers de composants à analyser. Vite compile l’ensemble de l’interface. Les formulaires utilisent le composant Form d’Inertia et les erreurs Laravel. Les recherches Spotify renvoient du JSON. Aucun fragment HTML distant n’est injecté.
+
+## Pages et navigation
+
+[Workspace.vue](../resources/js/Components/Workspace.vue) regroupe l’en-tête, les messages de session et les erreurs. [HandleInertiaRequests](../app/Http/Middleware/HandleInertiaRequests.php) fournit le compte, le mode aperçu et le jeton CSRF. Les contrôleurs restent responsables des droits.
+
+| Page Vue | Fonctions |
+| --- | --- |
+| Auth | Connexion, récupération du mot de passe, inscription administrée |
+| Management | Utilisateurs, rôles, permissions, capteurs, renommage des widgets |
+| Automation | Commandes, scénarios, étapes ordonnées, raccourcis et cron |
+| Messages | Historique paginé, filtres par capteur, commande, type et période |
+| Plugins | Détection locale, activation et export |
+| DeviceSettings | Réglages des sept familles de capteurs et historiques disponibles |
+| Spotify | Autorisation, choix d’appareil, recherche et création de commandes |
+| Error | Erreurs HTTP 403 et 404 |
+
+Les anciennes URL de consultation des plugins sont déclarées dans [web.php](../routes/web.php). [DeviceSettingsController](../app/Http/Controllers/DeviceSettingsController.php) vérifie l’accès au tableau. La plupart des URL attendent un identifiant de widget. SSTemp attend celui du capteur et CompteurCycle celui de la configuration. Les actions de calibrage et de fin de course utilisent désormais POST. Les actions physiques sont désactivées dans l’aperçu. Les formulaires de gestion peuvent modifier la base locale.
 
 ## Routes HTTP
 

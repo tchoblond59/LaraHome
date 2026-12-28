@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-
 use App\Message;
 use App\Sensor;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Input;
+use Inertia\Inertia;
 
 class MessageController extends Controller
 {
@@ -16,35 +14,29 @@ class MessageController extends Controller
     public function index(Request $request)
     {
         $this->validate($request, [
+            'dateL' => 'nullable|required_with:dateN|date_format:Y-m-d\TH:i',
+            'dateN' => 'nullable|required_with:dateL|date_format:Y-m-d\TH:i|after_or_equal:dateL',
+            'type' => 'nullable|integer',
             'sensor' => 'nullable|exists:sensors,id',
-            'command' => 'nullable|exists:messages,command'
+            'command' => 'nullable|integer|between:0,4'
         ]);
-        $sensor = Sensor::find($request->sensor);
-        $sensors = Sensor::all();
-       // dd($request->toArray());
-
-
-        $messages = new Message();
-        if($request->exists('sensor') && $request->sensor != null)
-        {
-            $messages = $messages->where('node_address', $sensor->node_address);
+        $query = Message::query();
+        if ($request->filled('sensor')) {
+            $sensor = Sensor::findOrFail($request->sensor);
+            $query->where('node_address', $sensor->node_address)->where('sensor_address', $sensor->sensor_address);
         }
-        if ($request->exists('command') && $request->command != null)
-        {
-            $messages = $messages->where('command', $request->command);
+        foreach (['command', 'type'] as $field) {
+            if ($request->filled($field)) {
+                $query->where($field, $request->integer($field));
+            }
         }
-        if ($request->exists('type') && $request->type != null)
-        {
-            $messages = $messages->where('type', $request->type);
-        }
-        if ($request->exists('dateL') && $request->dateL != null)
-        {
-            $date_to = Carbon::createFromFormat('d/m/Y H:i', $request->dateL);
-            $dateN = Carbon:: createFromFormat('d/m/Y H:i', $request->dateN);
-            $messages = $messages->wherebetween('created_at',array($date_to, $dateN));
+        if ($request->filled('dateL')) {
+            $query->whereBetween('created_at', [
+                Carbon::parse($request->dateL)->startOfMinute(),
+                Carbon::parse($request->dateN)->endOfMinute(),
+            ]);
         }
 
-        $messages = $messages->orderBy('created_at', 'desc')->paginate(50);
         $tab_commands = [
             0 => 'Presentation',
             1 => 'Set',
@@ -110,18 +102,12 @@ class MessageController extends Controller
             53 => 'V_EC',	// S_WATER_QUALITY, water electric conductivity μS/cm (microSiemens/cm)
         ];
 
-
-        return view('message.index')->with([
-            'messages' => $messages->appends(Input::except('page')),
-            'sensors'=>$sensors,
-            'command' => $request->command,
-            'sensor' => $request->sensor,
-            'type' => $request->type,
+        return Inertia::render('Messages', [
+            'messages' => $query->latest()->latest('id')->paginate(50)->withQueryString(),
+            'sensors' => Sensor::orderBy('name')->get(['id', 'name']),
+            'filters' => $request->only('sensor', 'command', 'type', 'dateL', 'dateN'),
             'tab_commands' => $tab_commands,
             'tab_types' => $tab_types,
-
-
         ]);
-
     }
 }

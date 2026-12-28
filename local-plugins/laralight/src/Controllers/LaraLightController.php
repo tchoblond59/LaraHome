@@ -30,27 +30,6 @@ class LaraLightController extends Controller
         $this->middleware('auth');
     }
 
-    public function config($id, Request $request)
-    {
-        $widget = Widget::findOrFail($id);
-        $sensor = $widget->sensor;
-        $laralight_configs = LaraLightConfig::all();
-        $config = LaraLightConfig::where('relay_id', '=', $sensor->id)->first();
-        $sub_view = 'laralight::config_table';
-        $state = 'config';
-        if($request->has('tab'))
-        {
-            $sub_view = 'laralight::'.$request->tab;
-        }
-        return view('laralight::index')->with(['sensor' => $sensor,
-            'widget' => $widget,
-            'laralight_configs' => $laralight_configs,
-            'sub_view' => $sub_view,
-            'state' => $state,
-            'll_config' => $config,
-            ]);
-    }
-
     public function createPeriod(Request $request)
     {
         $this->validate($request, [
@@ -82,43 +61,6 @@ class LaraLightController extends Controller
         $period->save();
 
         return redirect()->back();
-    }
-
-    public function periodConfig($id)
-    {
-        $widget = Widget::findOrFail($id);
-        $sensor = $widget->sensor;
-        $sub_view = 'laralight::assign_periods';
-        $state = 'periods_configs';
-        $config = LaraLightConfig::where('relay_id', '=', $sensor->id)->first();
-        $periods_config = PeriodConfig::where('configuration_id', '=', $config->id)->get();
-        return view('laralight::index')->with(['sensor' => $sensor,
-            'widget' => $widget,
-            'periods_configs' => $periods_config,
-            'sub_view' => $sub_view,
-            'state' => $state,
-            'll_config' => $config
-        ]);
-
-    }
-
-    public function period($id, Request $request)
-    {
-        $widget = Widget::findOrFail($id);
-        $sensor = $widget->sensor;
-        $config = LaraLightConfig::where('relay_id', '=', $sensor->id)->first();
-        $sub_view = 'laralight::periods';
-        $periods = Period::all();
-        $state = 'periods';
-
-        return view('laralight::index')->with(['sensor' => $sensor,
-            'widget' => $widget,
-            'periods' => $periods,
-            'sub_view' => $sub_view,
-            'state' => $state,
-            'll_config' => $config
-        ]);
-
     }
 
     public function createConfig(Request $request)

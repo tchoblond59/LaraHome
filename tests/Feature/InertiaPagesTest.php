@@ -1,0 +1,75 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Sensor;
+use App\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class InertiaPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        config(['plugins.preview' => true]);
+    }
+
+    private function page(string $path, string $component): void
+    {
+        $this->get($path)->assertOk()->assertViewHas('page', fn ($page) => $page['component'] === $component);
+    }
+
+    public function testSessionAndAdministrationScreens(): void
+    {
+        foreach (['/login', '/password/reset', '/password/reset/test-token'] as $path) {
+            $this->page($path, 'Auth');
+        }
+        $this->get('/commands')->assertRedirect('/login');
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::create(['name' => 'admin']));
+        $this->actingAs($admin);
+        $this->get('/login')->assertRedirect('/');
+        foreach (['/role', '/role/create', '/permission', '/permission/create', '/user', '/user/create', '/user/edit/'.$admin->id] as $path) {
+            $this->page($path, 'Management');
+        }
+        $this->page('/plugins', 'Plugins');
+        $this->post('/plugins/discover')->assertRedirect('/plugins');
+        $this->post('/plugins/discover')->assertRedirect('/plugins');
+        $this->assertDatabaseCount('plugins', count(config('plugins.legacy')));
+        $this->page('/plugins', 'Plugins');
+        $this->post('/widget/commande/1', ['action' => 208])->assertForbidden();
+        $this->page('/message?command=0&type=0', 'Messages');
+        $this->page('/commands', 'Automation');
+        $this->page('/scenarios', 'Automation');
+        $this->page('/spotify/config', 'Spotify');
+        $this->actingAs(User::factory()->create())->post('/user/update/'.$admin->id, [
+            'name' => 'Other', 'email' => 'other@example.test',
+        ])->assertForbidden();
+        $this->get('/missing-page')->assertNotFound()->assertViewHas('page', fn ($page) => $page['component'] === 'Error');
+    }
+
+    public function testSettingsAreScopedToTheDashboardAndUseVue(): void
+    {
+        $owner = User::factory()->create();
+        $board = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
+        $this->actingAs($owner);
+        foreach (['relay' => 'widget/SSRelay', 'motion' => 'widget/ssmotion/infos', 'temperature' => 'widget/SSTemp',
+            'light' => 'LaraLight/widget', 'shutter' => 'SSRollerShutter/config'] as $kind => $url) {
+            $plugin = collect(config('plugins.legacy'))->first(fn ($entry) => $entry[0] === $kind);
+            $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'classname' => $plugin[1]]);
+            $id = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => $kind]);
+            $this->page('/'.$url.'/'.($kind === 'temperature' ? $sensor->id : $id), 'DeviceSettings');
+        }
+        $this->post('/SSRollerShutter/calibrate/'.$sensor->id)->assertForbidden();
+        $this->actingAs(User::factory()->create());
+        $this->post('/SSRollerShutter/addCommande/'.$sensor->id, ['nom' => 'Outside', 'commande' => 29])->assertForbidden();
+        $this->get('/SSRollerShutter/config/'.$id)->assertForbidden();
+        $this->post('/widget/update/'.$id, ['name' => 'Outsider'])->assertForbidden();
+    }
+}

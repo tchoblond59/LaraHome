@@ -8,6 +8,7 @@ use App\ScenarioCommand;
 use App\ScenarioMSCommand;
 use App\ScenarioWidget;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use App\Scenario;
 
 class ScenarioController extends Controller
@@ -20,7 +21,7 @@ class ScenarioController extends Controller
     public function index()
     {
         $scenarios = Scenario::all();
-        return view('scenario.index')->with(['scenarios' => $scenarios]);
+        return Inertia::render('Automation', ['section' => 'scenario', 'action' => 'index', 'scenarios' => $scenarios]);
     }
 
     public function create(Request $request)
@@ -36,16 +37,16 @@ class ScenarioController extends Controller
     public function edit($id)
     {
         $scenarios = Scenario::all();
-        $scenario = Scenario::findOrFail($id);
+        $scenario = Scenario::with(['scenarioCommand' => fn ($q) => $q->orderBy('ordre')])->findOrFail($id);
         $commands =  Command::all();
-        return view('scenario.edit')->with(['scenario' => $scenario,
+        return Inertia::render('Automation', ['section' => 'scenario', 'action' => 'edit', 'scenario' => $scenario,
         'scenarios' => $scenarios,
         'commands' => $commands]);
     }
 
     public function addCommand($id, Request $request)
     {
-        $this->validate($request, ['command' => 'required']);
+        $this->validate($request, ['command' => 'required|exists:commands,id']);
         Scenario::findOrFail($id);
         $sc_command = new ScenarioCommand();
         $sc_command->scenario_id = $id;
@@ -57,9 +58,10 @@ class ScenarioController extends Controller
 
     public function deleteCommand($id, Request $request)
     {
-        $this->validate($request, ['command' => 'required']);
+        $this->validate($request, ['command' => 'required|exists:commands,id']);
         Scenario::findOrFail($id);
-        $sc_command = ScenarioCommand::where('scenario_id', '=', $id)->where('command_id', '=', $request->command)->first();
+        $sc_command = ScenarioCommand::where('scenario_id', '=', $id)->where('command_id', $request->command)
+            ->when($request->scenario_command, fn ($query, $step) => $query->whereKey($step))->first();
         if($sc_command!=null)
             $sc_command->delete();
         return redirect()->back();
@@ -77,6 +79,7 @@ class ScenarioController extends Controller
 
     public function play($id)
     {
+        abort_if(config('plugins.preview'), 403);
         $scenario = Scenario::findOrFail($id);
         if($scenario->enable)
             $scenario->play();
@@ -94,6 +97,7 @@ class ScenarioController extends Controller
 
     public function playShortcut($random)
     {
+        abort_if(config('plugins.preview'), 403);
         $scenario = Scenario::where('url', '=', $random)->first();
         if($scenario!=null)
         {
@@ -108,7 +112,7 @@ class ScenarioController extends Controller
         $scenario = Scenario::findOrFail($id);
         $scenario->enable = $request->has('enable_scenario');
         $scenario->save();
-        return json_encode('ok');
+        return request()->header('X-Inertia') ? back() : response()->json('ok');
     }
 
     public function cron($id, Request $request)
@@ -119,21 +123,21 @@ class ScenarioController extends Controller
         return redirect()->back();
     }
 
-    public function moveUpCommand(Request $request)
+    public function moveUpCommand($id, Request $request)
     {
         $this->validate($request, [
-            'scenario_command' => 'exists:scenario_command,id',
+            'scenario_command' => 'required|exists:scenario_command,id',
         ]);
-        ScenarioCommand::find($request->scenario_command)->moveOrderUp();
+        ScenarioCommand::where('scenario_id', $id)->findOrFail($request->scenario_command)->moveOrderUp();
         return redirect()->back();
     }
 
-    public function moveDownCommand(Request $request)
+    public function moveDownCommand($id, Request $request)
     {
         $this->validate($request, [
-            'scenario_command' => 'exists:scenario_command,id',
+            'scenario_command' => 'required|exists:scenario_command,id',
         ]);
-        ScenarioCommand::find($request->scenario_command)->moveOrderDown();
+        ScenarioCommand::where('scenario_id', $id)->findOrFail($request->scenario_command)->moveOrderDown();
         return redirect()->back();
     }
 

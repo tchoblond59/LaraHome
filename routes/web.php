@@ -15,7 +15,7 @@ Auth::routes();
 Route::post('/broadcasting/auth', 'DashboardBroadcastController@__invoke')->middleware('auth');
 
 Route::get('/error/{code}', function($code){
-    return view('errors.'.$code);
+    abort($code === '403' ? 403 : 404);
 });
 
     Route::get('/', 'HomeController@index')->name('home');
@@ -33,8 +33,6 @@ Route::get('/error/{code}', function($code){
     Route::post('/dashboard/deletewidget/{id}', 'DashboardController@deleteWidget');
     Route::post('/dashboard/addScenario/{id}', 'DashboardController@addScenario');
     Route::post('/dashboard/deleteScenario/{id}', 'DashboardController@deleteScenario');
-
-
 
     Route::get('/sensors', 'SensorController@index');
     Route::get('/sensor/add', 'SensorController@create');
@@ -71,9 +69,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/message', 'MessageController@index');
     Route::get('/widget/edit/{id}', 'WidgetController@edit');
     Route::post('/widget/update/{id}', 'WidgetController@update');
+    Route::post('/widget/infos/{id}', 'DeviceSettingsController@saveCounter');
+    Route::post('/widget/commande/{id}', 'DeviceSettingsController@controlCounter');
     Route::get('/spotify', 'SpotifyController@index')->name('spotify');
     Route::get('/spotify/ok', 'SpotifyController@spotifyok')->name('spotify_ok');
-    Route::get('/spotify/test', 'SpotifyController@test');
+
     Route::get('/spotify/config', 'SpotifyController@config')->name('spotify_config');
     Route::post('/spotify/updateDefaultDevice', 'SpotifyController@updateDefaultDevice');
     Route::post('/spotify/updateDefaultTrack', 'SpotifyController@updateDefaultTrack');
@@ -82,7 +82,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/spotify/command/create', 'SpotifyController@createAction');
 });
 
-Route::middleware(['role:admin,update sensor'])->group(function () {
+Route::middleware(['role:admin'])->group(function () {
     Route::get('/role', 'RoleController@index');
     Route::get('/role/create', 'RoleController@create');
     Route::post('/role/store', 'RoleController@store');
@@ -100,19 +100,35 @@ Route::middleware(['role:admin,update sensor'])->group(function () {
     Route::post('/permission/update/{id}', 'PermissionController@update');
 
     Route::get('/plugins', 'PluginController@index');
-    Route::get('/plugins/update', 'PluginController@update');
-    Route::post('/plugins/install', 'PluginController@install');
+    Route::redirect('/plugins/update', '/plugins');
+    Route::post('/plugins/discover', 'PluginController@discover');
+
     Route::post('/plugins/enable', 'PluginController@enable');
     Route::post('/plugins/disable', 'PluginController@disable');
     Route::get('/plugins/export', 'PluginController@export');
 });
-Route::middleware([])->group(function () {
+Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/user', 'UserController@index');
     Route::get('/user/create', 'UserController@create');
     Route::post('/user/create', 'UserController@store');
-    Route::get('/user/edit/{id}', 'UserController@edit');
-    Route::post('/user/update/{id}', 'UserController@update');
+
     Route::post('/user/delete/{id}', 'UserController@delete');
     Route::post('/user/addRole/{id}', 'UserController@addRole');
     Route::post('/user/deleteRole/{id}', 'UserController@deleteRole');
+});
+
+Route::get('/user/edit/{id}', 'UserController@edit')->middleware('auth');
+
+Route::post('/user/update/{id}', 'UserController@update')->middleware('auth');
+
+// Keep existing plugin bookmarks while the host owns the settings interface.
+Route::middleware('auth')->group(function () {
+    foreach ([
+        'LaraLight/widget/{id}', 'LaraLight/widget/period/{id}', 'LaraLight/widget/periodConfig/{id}',
+        'SSRollerShutter/config/{id}', 'widget/SSRelay/{id}', 'widget/ssmotion/infos/{id}',
+        'widget/SSCompteur/{id}', 'widget/SSTemp/{id}', 'widget/infos/{id}',
+    ] as $uri) {
+        Route::get($uri, 'DeviceSettingsController@show');
+    }
+    Route::get('SSRelay/update/{id}', 'DeviceSettingsController@show')->middleware('role:tech,update sensor');
 });

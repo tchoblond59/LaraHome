@@ -2,96 +2,79 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\PluginsEvent;
+use App\Devices\DeviceRegistry;
 use App\Plugin;
-use App\SensorFactory;
+use Composer\InstalledVersions;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
-use Symfony\Component\Process\Process;
+use Inertia\Inertia;
 
 class PluginController extends Controller
 {
-    public function index()
+    public function index(DeviceRegistry $devices)
     {
-        $plugins = DB::table('plugins')->get();
-        return view('plugins.index')->with(['plugins' => $plugins]);
+        $plugins = Plugin::orderBy('name')->get()->map(fn (Plugin $plugin) => $plugin->only(
+            'id', 'name', 'description', 'composer_name', 'enable'
+        ) + [
+            'installed' => InstalledVersions::isInstalled($plugin->composer_name),
+            'supported' => $devices->supportsLegacyClass($plugin->widget_class_name),
+        ]);
+
+        return Inertia::render('Plugins', compact('plugins'));
     }
 
-    public function update()
+    public function discover()
     {
-        $plugins = json_decode(file_get_contents('http://julien.groupemaurizi.com/larahome-package'), true);//
-        $nb_packages_discover = 0;
-        foreach ($plugins as $plugin)
-        {
-            if(!Plugin::where('composer_name', $plugin['composer_name'])->exists())//New Plugin
-            {
-                Plugin::create([
-                    'name' => $plugin['name'],
-                    'description' => $plugin['description'],
-                    'composer_name' => $plugin['composer_name'],
-                    'widget_class_name' => $plugin['widget_class_name'],
-                    'provider' => $plugin['provider'],
-                    'url' => $plugin['url'],
-                    'name' => $plugin['name'],
-                    'enable' => 0,
-                ]);
-                $nb_packages_discover++;
+        $count = 0;
+        foreach (config('plugins.legacy') as $package => [$kind, $model]) {
+            if (!InstalledVersions::isInstalled($package)) {
+                continue;
             }
+
+            $path = InstalledVersions::getInstallPath($package);
+            $metadata = json_decode(file_get_contents($path.'/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+            $plugin = Plugin::firstOrCreate(['composer_name' => $package], [
+                'name' => class_basename($model),
+                'description' => $metadata['description'] ?? $kind,
+                'provider' => $metadata['extra']['laravel']['providers'][0] ?? '',
+                'widget_class_name' => $model,
+                'url' => $metadata['homepage'] ?? '',
+                'enable' => false,
+            ]);
+            $count += (int) $plugin->wasRecentlyCreated;
         }
-        return view('plugins.update')->with([
-            'nb_packages_discover' => $nb_packages_discover,
-        ]);
+
+        return redirect('/plugins')->with('status', "Nouveaux plugins détectés · $count");
     }
 
-    public function install(Request $request)
+    public function enable(Request $request, DeviceRegistry $devices)
     {
-        $plugin = Plugin::findOrFail($request->id);
-        $plugin->touch();
-        //$plugin->enable = 1;
-        //$plugin->save();
-
-        $process = new Process('export COMPOSER_HOME='.base_path().' && cd '.base_path().' && /usr/bin/composer require '.$plugin->composer_name);
-        $process->run(function ($type, $buffer) {
-            $buffer = nl2br($buffer);
-            $plugin_event = new PluginsEvent(($buffer));
-            event($plugin_event);
-            if (Process::ERR === $type) {
-                echo 'ERR > '.$buffer;
-            } else {
-                echo 'OUT > '.$buffer;
-            }
-        });
-        return 'ok';
+        return $this->toggle($request, $devices, true);
     }
 
-    public function enable(Request $request)
+    public function disable(Request $request, DeviceRegistry $devices)
     {
-        $this->validate($request, [
-            'plugin' => 'required|exists:plugins,id',
-        ]);
-        $plugin = Plugin::findOrFail($request->plugin);
-        $plugin->enable = 1;
-        $plugin->save();
-        Artisan::call('package_event:install');
-        return redirect()->back();
+        return $this->toggle($request, $devices, false);
     }
 
-    public function disable(Request $request)
+    private function toggle(Request $request, DeviceRegistry $devices, bool $enabled)
     {
-        $this->validate($request, [
-            'plugin' => 'required|exists:plugins,id',
-        ]);
-        $plugin = Plugin::findOrFail($request->plugin);
-        $plugin->enable = 0;
-        $plugin->save();
-        $sensor = SensorFactory::create($plugin->widget_class_name);
-        $sensor->onDisable();
-        return redirect()->back();
+        $input = $request->validate(['plugin' => 'required|integer|exists:plugins,id']);
+        $plugin = Plugin::findOrFail($input['plugin']);
+        abort_unless(InstalledVersions::isInstalled($plugin->composer_name)
+            && $devices->supportsLegacyClass($plugin->widget_class_name), 422);
+
+        if ((bool) $plugin->enable !== $enabled) {
+            $sensor = $devices->legacyModel($plugin->widget_class_name);
+            $enabled ? $sensor->onEnable() : $sensor->onDisable();
+            $plugin->enable = $enabled;
+            $plugin->save();
+        }
+
+        return back();
     }
 
     public function export()
     {
-        return Plugin::export()->toJSON();
+        return response()->json(Plugin::export());
     }
 }

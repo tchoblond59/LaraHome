@@ -21,7 +21,7 @@ class RoleMiddleware
         }
 
         if (! $request->user()->hasRole($role) ) {
-            if(! $request->user()->can($permission))
+            if(!$permission || !$request->user()->can($permission))
                 return redirect('/error/403');
         }
 

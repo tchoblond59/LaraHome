@@ -104,13 +104,23 @@ Après une erreur d’import, diagnostiquer la cause et repartir sur un volume n
 
 ## 4. Mettre à jour et démarrer
 
+Pour la première mise à jour depuis Blade, réinstaller les six paquets locaux après `composer install`. Composer copie ces répertoires dans `vendor`. Le verrou peut rester identique quand seul le code du paquet change.
+
+```bash
+bash tools/migration/php85 /tmp/composer.phar reinstall 'tchoblond59/*' --no-interaction
+bash tools/migration/php85 artisan view:clear
+npm ci
+npm run build
+```
+
+Déployer dans un répertoire propre pour éviter de conserver les anciens bundles Mix et les ressources des plugins publiées sous `public/js` et `public/css`. Conserver les fichiers utilisateur. La migration des pages ne nécessite aucune réinitialisation de la base.
+
 Après une modification des dépendances, refaire `composer install` avec le lanceur ci-dessus puis `npm ci`. Après une modification Vue ou CSS, relancer `npm run build`. Pour une base existante, vérifier la sauvegarde et les migrations avant application.
 
 ```bash
 lh_preview up -d --wait db
 lh_preview run --rm app php artisan migrate:status
 lh_preview run --rm app php artisan migrate
-lh_preview run --rm app php artisan vendor:publish --tag=larahome-package
 lh_preview up -d --wait
 lh_preview exec -T app php artisan larahome:plugins:list
 lh_preview ps

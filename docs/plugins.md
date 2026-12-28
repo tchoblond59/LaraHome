@@ -4,7 +4,7 @@
 
 ## Suivre un équipement du package à l’écran
 
-Prenons un relais. Le package Composer `tchoblond59/ssrelay` expose un service provider Laravel. Celui-ci charge notamment les routes et vues historiques du package. LaraHome lui associe le type local `relay` dans [config/plugins.php](../config/plugins.php). Ensemble, ces deux chaînes forment la clé stable `tchoblond59/ssrelay:relay`.
+Prenons un relais. Le package Composer `tchoblond59/ssrelay` expose un service provider Laravel. Celui-ci charge les actions, migrations et écouteurs du package. LaraHome affiche les réglages avec Vue. LaraHome lui associe le type local `relay` dans [config/plugins.php](../config/plugins.php). Ensemble, ces deux chaînes forment la clé stable `tchoblond59/ssrelay:relay`.
 
 | Objet | Exemple | Responsabilité |
 | --- | --- | --- |
@@ -21,9 +21,16 @@ Un équipement peut figurer sur plusieurs tableaux. Chaque représentation garde
 
 1. **Chargement Laravel.** Composer installe le package et Laravel découvre le service provider indiqué dans `extra.laravel.providers`. Les vues, les migrations et les écouteurs hérités peuvent dépendre de cette étape.
 2. **Enregistrement LaraHome.** [AppServiceProvider](../app/Providers/AppServiceProvider.php) construit un [PluginManager](../app/Plugins/PluginManager.php) et un [DeviceRegistry](../app/Devices/DeviceRegistry.php) par cycle de requête. Le registre est alimenté par `plugins.legacy` et `plugins.providers`. La commande `php artisan larahome:plugins:list` affiche ces déclarations.
-3. **Activation et accès.** L’ancienne table `plugins` contient notamment `composer_name`, `widget_class_name` et `enable`. L’écran historique d’ajout de capteurs lit les plugins activés. Le contrôleur d’action d’un widget refuse une entrée explicitement désactivée. L’absence de ligne ne désactive pas automatiquement un package. Le registre ne remplace ni cette table ni le contrôle des droits sur le tableau.
+3. **Activation et accès.** L’ancienne table `plugins` contient notamment `composer_name`, `widget_class_name` et `enable`. L’écran d’ajout de capteurs lit les plugins activés. Le contrôleur d’action d’un widget refuse une entrée explicitement désactivée. L’absence de ligne ne désactive pas automatiquement un package. Le registre ne remplace ni cette table ni le contrôle des droits sur le tableau.
 
-Le catalogue distant et l’installation Composer depuis l’ancienne interface sont des mécanismes historiques. Privilégier la gestion des dépendances en ligne de commande. L’ancienne commande `package_event:install` choisit le plugin modifié le plus récemment, lance des migrations et publie des ressources. Elle ne constitue pas un gestionnaire fiable d’activation ciblée.
+### Installer et activer un plugin
+
+1. Installer le paquet avec Composer sur le serveur et vérifier ses migrations avant de les appliquer. Déclarer l’adaptateur dans `config/plugins.php`.
+2. Avec un compte administrateur, ouvrir **Plugins** puis **Détecter les plugins installés**. Cette opération parcourt les paquets déclarés dans `plugins.legacy` et installés par Composer. Elle ajoute les entrées absentes en position désactivée. Les plugins natifs suivent le registre des contrats.
+3. Activer le paquet choisi. Le contrôleur appelle son propre hook `onEnable()`. La désactivation utilise `onDisable()`. Les migrations et la publication d’assets ne font plus partie de cette opération.
+4. Ajouter un capteur puis l’associer au tableau. Ouvrir la roue dentée de sa carte pour vérifier ses réglages.
+
+Le catalogue HTTP distant et l’installation de paquets depuis le navigateur ont été retirés. Les six copies dans `local-plugins` conservent leurs traitements PHP. Les composants Vue appartiennent à LaraHome. La copie SSTemp garde sa vue d’e-mail. Le paquet externe CompteurCycle conserve ses sources d’origine dans Composer, mais LaraHome remplace ses écrans et protège ses actions. Lors d’une synchronisation depuis les dépôts des plugins, préserver ces adaptations et le middleware `AuthorizeDeviceSettings`.
 
 ## Plugins disponibles
 

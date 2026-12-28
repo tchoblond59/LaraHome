@@ -4,19 +4,26 @@ namespace App\Http\Controllers;
 
 use App\Command;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class CommandController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware('auth')->except('playShortcut');
+    }
+
     public function index()
     {
-        return view('commands.index')->with(['commands' => Command::all()]);
+        return Inertia::render('Automation', ['section' => 'commands', 'action' => 'index', 'commands' => Command::all()]);
     }
 
     public function play($id, Request $request)
     {
         $command = Command::findOrFail($id);
+        abort_if(config('plugins.preview'), 403);
         $command->play();
-        return json_encode('ok');
+        return request()->header('X-Inertia') ? back() : response()->json('ok');
     }
 
     public function createShortcut(Request $request)
@@ -35,9 +42,10 @@ class CommandController extends Controller
         $command = Command::where('url', '=', $random)->first();
         if($command != null)
         {
+            abort_if(config('plugins.preview'), 403);
             $command->play();
         }
-        return json_encode('ok');
+        return request()->header('X-Inertia') ? back() : response()->json('ok');
     }
 
     public function delete($id, Request $request)
@@ -53,13 +61,13 @@ class CommandController extends Controller
         $command = Command::findOrFail($id);
         $command->enable = $request->has('enable_command');
         $command->save();
-        return json_encode('ok');
+        return request()->header('X-Inertia') ? back() : response()->json('ok');
     }
 
     public function edit($id)
     {
         $command = Command::findOrFail($id);
-        return view('commands.edit')->with([
+        return Inertia::render('Automation', ['section' => 'commands', 'action' => 'edit',
             'command' => $command,
         ]);
     }
@@ -70,10 +78,7 @@ class CommandController extends Controller
             'name' => 'required|min:1|max:255',
         ]);
         $command = Command::findOrFail($id);
-        if($request->has('cron') && $request->cron != null)
-        {
-            $command->cron = $request->cron;
-        }
+        $command->cron = $request->cron;
         $command->name = $request->name;
         $command->save();
         return redirect()->back();

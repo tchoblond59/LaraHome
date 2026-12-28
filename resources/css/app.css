@@ -7,3 +7,21 @@
 body { background: #f5f6f1; color: #163e37; }
 :focus-visible { outline: 3px solid #d87c37; outline-offset: 4px; }
 button:not(:disabled) { cursor: pointer; }
+
+.workspace { max-width: 72rem; margin: auto; padding: 2rem 1.25rem 5rem; }
+.workspace h1 { font-size: clamp(1.7rem,5vw,2.4rem); font-weight: 800; letter-spacing: -.04em; }
+.workspace h2 { font-size: 1.15rem; font-weight: 800; }
+.workspace :is(.panel, .entry) { background: white; padding: 1.25rem; border-radius: 1.1rem; border: 1px solid #163e3715; margin-top: .8rem; overflow-wrap: anywhere; }
+.workspace .entry, .workspace .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.workspace .entry > :first-child { flex: 1 1 14rem; min-width: 0; }
+.workspace .panel { display: grid; gap: 1rem; }
+.workspace .fields { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.workspace label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 700; }
+.workspace :is(input:not([type=checkbox]), select, textarea) { width: 100%; min-width: 0; border: 1px solid #b9c9c4; padding: .65rem; border-radius: .65rem; background: white; font: inherit; }
+.workspace :is(button,.button) { justify-self: start; width: fit-content; padding: .65rem 1rem; background: #134e4a; color: white; border-radius: .75rem; font-size: .875rem; font-weight: 700; }
+.workspace :is(button,.button):hover { background: #11635b; }
+.workspace :is(.danger,[role=alert]) { color: #962626; background: #fff1ed; }
+.workspace :disabled { opacity: .55; cursor: not-allowed; }
+.workspace a:not(.button) { text-decoration: underline; text-underline-offset: .25em; font-weight: 700; }
+.workspace small { display: block; color: #526962; }
+.workspace :is(th,td) { text-align: left; padding: .7rem; border-bottom: 1px solid #163e3715; }

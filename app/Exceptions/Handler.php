@@ -44,7 +44,13 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
-        return parent::render($request, $exception);
+        $response = parent::render($request, $exception);
+        if (!$request->expectsJson() && in_array($response->getStatusCode(), [403, 404], true)) {
+            return \Inertia\Inertia::render('Error', ['code' => $response->getStatusCode()])
+                ->toResponse($request)->setStatusCode($response->getStatusCode());
+        }
+
+        return $response;
     }
 
     /**

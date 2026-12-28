@@ -2,7 +2,7 @@
 
 LaraHome est une application domotique auto-hébergée. Elle regroupe les équipements d’une maison sur des tableaux de bord personnalisables. La première intégration utilise MySensors et MQTT. Les plugins PHP fournissent les modèles et les commandes des équipements.
 
-Le projet utilise Laravel 13, PHP 8.5, MariaDB, Vue 3, Inertia 3, TypeScript, Vite et Tailwind CSS 4. La liste des tableaux et leurs widgets sont en Vue. Les réglages avancés des plugins et plusieurs écrans d’administration utilisent encore Blade.
+Le projet utilise Laravel 13, PHP 8.5, MariaDB, Vue 3, Inertia 3, TypeScript, Vite et Tailwind CSS 4. Toutes les pages web utilisent Vue et Inertia. Blade fournit le document HTML initial et le modèle d’e-mail d’alerte. L’interface ne dépend plus de jQuery, Bootstrap, Moment ou Laravel Mix.
 
 ![Tableau de démonstration avec éclairages, volets et scénarios](docs/images/tableau.png)
 
@@ -18,6 +18,8 @@ Le projet utilise Laravel 13, PHP 8.5, MariaDB, Vue 3, Inertia 3, TypeScript, Vi
 | Comprendre le trajet des messages et les limites de l’aperçu | [MySensors, MQTT et scénarios](docs/domotique.md) |
 
 ## Relancer une installation locale existante
+
+**Première mise à jour depuis l’interface Blade** — suivre [la mise à jour des copies locales des plugins](docs/installation.md#4-mettre-à-jour-et-démarrer) avant de relancer. Les anciennes copies Composer peuvent encore déclarer les anciennes routes.
 
 Depuis la racine du dépôt, avec le fichier `.env`, les dépendances et la base locale déjà en place, utiliser les commandes suivantes.
 
@@ -38,6 +40,7 @@ Pour arrêter l’aperçu tout en gardant les données, lancer `docker compose -
 - **Éclairages et relais.** Piloter un interrupteur, régler la luminosité et choisir un mode manuel, automatique ou horaire selon le plugin.
 - **Volets.** Ouvrir, fermer, arrêter ou définir un pourcentage de fermeture.
 - **Mesures.** Consulter les températures, les informations de présence, la consommation mensuelle et les compteurs de cycles.
+- **Administration.** Le menu Plus ouvre les commandes, les messages MySensors, Spotify et le profil. Les administrateurs gèrent aussi les comptes, les rôles, les permissions et les plugins.
 - **Automatisation.** Associer des commandes à des scénarios. Le planificateur Laravel peut exécuter les commandes et scénarios disposant d’une expression cron.
 
 ### Ce que fait l’aperçu local

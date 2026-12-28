@@ -8,6 +8,7 @@ use App\ScheduledMSCommands;
 use App\SensorFactory;
 use App\Widget;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use App\Sensor;
 use DB;
 use Auth;
@@ -21,7 +22,7 @@ class SensorController extends Controller
     {
         $this->authorize('create', Sensor::class);
         $plugins = Sensor::getSensorsName();
-        return view('sensors.add')->with(['plugins' => $plugins]);
+        return Inertia::render('Management', ['section' => 'sensors', 'action' => 'add', 'plugins' => $plugins]);
     }
 
     public function store(Request $request, DeviceRegistry $devices)
@@ -42,6 +43,7 @@ class SensorController extends Controller
 
     public function triggerShortcut($random)
     {
+        abort_if(config('plugins.preview'), 403);
         $command = MSCommand::where('url', '=', $random)->first();
         if($command!=null)
         {
@@ -49,19 +51,19 @@ class SensorController extends Controller
         }
         return ('ok');
     }
-    
+
     public function index()
     {
         $this->authorize('index', Sensor::class);
         $sensors = Sensor::orderBy('node_address')->get();
-        return view('sensors.index')->with(['sensors' => $sensors]);
+        return Inertia::render('Management', ['section' => 'sensors', 'action' => 'index', 'sensors' => $sensors]);
     }
 
     public function update($id)
     {
         $sensor= Sensor::findOrFail($id);
         $this->authorize('update', $sensor);
-        return view('sensors.update')->with(['sensor' => $sensor]);
+        return Inertia::render('Management', ['section' => 'sensors', 'action' => 'update', 'sensor' => $sensor]);
     }
 
     public function upgrade($id, Request $request)

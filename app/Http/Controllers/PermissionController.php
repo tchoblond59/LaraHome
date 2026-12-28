@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
 
 class PermissionController extends Controller
@@ -15,11 +16,11 @@ class PermissionController extends Controller
     public function index()
     {
         $permissions = Permission::all();
-        return view('permission.index')->with(['permissions' => $permissions]);
+        return Inertia::render('Management', ['section' => 'permission', 'action' => 'index', 'permissions' => $permissions]);
     }
     public function create()
     {
-        return view('permission.create');
+        return Inertia::render('Management', ['section' => 'permission', 'action' => 'create']);
     }
 
     public function store(Request $request)
@@ -41,7 +42,7 @@ class PermissionController extends Controller
     public function edit($id)
     {
         $permission = Permission::findOrFail($id);
-        return view('permission.update')->with(['permission' => $permission]);
+        return Inertia::render('Management', ['section' => 'permission', 'action' => 'update', 'permission' => $permission]);
     }
 
     public function update($id, Request $request)

@@ -16,9 +16,16 @@ const links = [
         <span class="rounded-xl bg-teal-900 p-2 text-lime-200"><House :size="21" /></span>LaraHome
       </Link>
       <nav class="order-last flex w-full flex-wrap gap-5 text-sm font-semibold sm:order-none sm:w-auto">
-        <a v-for="link in links" :key="link.href" :href="link.href" class="flex items-center gap-2 hover:underline">
+        <Link v-for="link in links.filter(l => l.href !== '/plugins' || $page.props.admin)" :key="link.href" :href="link.href" class="flex items-center gap-2 hover:underline">
           <component :is="link.icon" :size="17" />{{ link.text }}
-        </a>
+        </Link>
+        <details class="relative"><summary class="cursor-pointer">Plus</summary>
+          <div class="absolute right-0 z-50 mt-3 grid gap-3 rounded-xl bg-white p-5 shadow-lg">
+            <Link href="/commands">Commandes</Link><Link href="/message">Messages</Link><Link href="/spotify/config">Spotify</Link>
+            <Link v-if="$page.props.accountId" :href="'/user/edit/' + $page.props.accountId">Mon compte</Link>
+            <template v-if="$page.props.admin"><Link href="/user">Utilisateurs</Link><Link href="/role">Rôles</Link><Link href="/permission">Permissions</Link></template>
+          </div>
+        </details>
       </nav>
       <div class="ml-auto flex items-center gap-3">
         <span class="max-w-36 truncate text-sm font-bold">{{ userName }}</span>

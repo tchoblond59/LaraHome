@@ -14,11 +14,6 @@ class SSCompteurServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        $this->publishes([
-            __DIR__.'/assets/js' => public_path('/js/tchoblond59/sscompteur'),
-        ], 'larahome-package');
-        $this->loadRoutesFrom(__DIR__.'/routes.php');
-        $this->loadViewsFrom(__DIR__.'/views', 'sscompteur');
         $this->loadMigrationsFrom(__DIR__.'/migrations');
         Event::listen('App\Events\MSMessageEvent', '\Tchoblond59\SSCompteur\EventListener\SSCompteurEventListener');
     }

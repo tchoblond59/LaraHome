@@ -12,16 +12,6 @@ class SSRollerShutter extends Sensor
 {
     protected $appends = ['title'];
 
-    public function getWidget(\App\Widget $widget)
-    {
-        $config = $this->ensureConfig();
-        return view('ssrollershutter::widget')->with([
-            'widget' => $widget,
-            'sensor' => $this,
-            'config' => $config,
-        ]);
-    }
-
     public function ensureConfig(): RollerShutterConfig
     {
         if ($this->config) {
@@ -39,16 +29,6 @@ class SSRollerShutter extends Sensor
     public function config()
     {
         return $this->hasOne('\Tchoblond59\SSRollerShutter\Models\RollerShutterConfig', 'sensor_id');
-    }
-
-    public function getCss()
-    {
-        return ['css/tchoblond59/ssrollershutter/ssrollershutter.css'];
-    }
-
-    public function getJs()
-    {
-        return ['js/tchoblond59/ssrollershutter/ssroller_shutter.js'];
     }
 
     public function getWidgetList()

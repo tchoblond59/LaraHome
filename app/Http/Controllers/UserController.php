@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
@@ -14,13 +15,13 @@ class UserController extends Controller
 
     public function index()
     {
-        $users = User::all();
-        return view('user.index')->with(['users' => $users]);
+        $users = User::with('roles:id,name')->get(['id', 'name', 'email']);
+        return Inertia::render('Management', ['section' => 'user', 'action' => 'index', 'users' => $users]);
     }
 
     public function create()
     {
-        return view('user.create');
+        return Inertia::render('Management', ['section' => 'user', 'action' => 'create']);
     }
 
     public function store(Request $request)
@@ -43,8 +44,8 @@ class UserController extends Controller
         $user = User::findOrFail($id);
         $this->authorize('edit', $user);
         $roles_array = $user->roles->pluck('id')->toArray();
-        $roles = Role::whereNotIn('id', $roles_array)->get();
-        return view('user.edit')->with(['user' => $user,
+        $roles = auth()->user()->hasRole('admin') ? Role::whereNotIn('id', $roles_array)->get(['id', 'name']) : [];
+        return Inertia::render('Management', ['section' => 'user', 'action' => 'edit', 'user' => $user->only('id', 'name', 'email', 'roles'),
         'roles' => $roles]);
     }
 
@@ -55,6 +56,7 @@ class UserController extends Controller
             'email' => 'required'
         ]);
         $user = User::findOrFail($id);
+        $this->authorize('edit', $user);
         $user->name = $request->name;
         $user->email = $request->email;
         if($request->has('password') && !empty($request->password))

@@ -13,13 +13,6 @@ use App\Sensor;
 
 class SSMotionSensor extends Sensor
 {
-    public function getWidget(\App\Widget $widget)
-    {
-        return view('ssmotion::widget')->with(['widget' => $widget,
-            'sensor' => $this,
-            'last_busy' => $this->getLastBusy(),
-        ]);
-    }
 
     public function getLastBusy()
     {
@@ -70,8 +63,4 @@ class SSMotionSensor extends Sensor
         }
     }
 
-    public function getJs()
-    {
-        return ['js/tchoblond59/ssmotionsensor/ssmotionsensor.js'];
-    }
 }

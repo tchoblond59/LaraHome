@@ -23,23 +23,6 @@ class SSRelayController extends Controller
         $this->middleware('auth');
     }
 
-    public function configureWidget($id)
-    {
-        $widget = Widget::findOrFail($id);
-        $sensor = $widget->sensor;
-        $messages = Message::where('node_address', '=', $sensor->node_address)
-            ->where('sensor_address', '=', $sensor->sensor_address)
-            ->where('command', '=', '1')
-            ->orderBy('created_at', 'desc')
-            ->take(10)
-            ->get();
-        //dd($messages);
-        $ssrelay_config = SSRelayConfig::getFromSensor($sensor->id);
-        return view('ssrelay::configwidget')->with(['widget' => $widget,
-        'messages' => $messages,
-        'ssrelay_config' => $ssrelay_config]);
-    }
-
     public function toggle(Request $request)
     {
         $widget = Widget::findOrFail($request->id);
@@ -102,16 +85,6 @@ class SSRelayController extends Controller
         $commande->save();
 
         return redirect()->back();
-    }
-
-    public function update($id)//Widget id
-    {
-        $widget = Widget::findOrFail($id);
-        $sensor = Sensor::findOrFail($widget->sensor_id);
-        $ssrelay_config = SSRelayConfig::getFromSensor($sensor->id);
-        return view('ssrelay::update')->with(['widget' => $widget,
-        'sensor' => $sensor,
-        'ssrelay_config' => $ssrelay_config]);
     }
 
     public function upgrade($id, Request $request)

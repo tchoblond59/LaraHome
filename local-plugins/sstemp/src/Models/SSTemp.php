@@ -10,22 +10,6 @@ use DB;
 
 class SSTemp extends Sensor
 {
-    public function getWidget(\App\Widget $widget)
-    {
-        $sensor = Sensor::findOrFail($widget->sensor_id);
-        $last_message = Message::where('node_address', '=', $sensor->node_address)
-            ->where('sensor_address', '=', $sensor->sensor_address)
-            ->where('command', '=', 1)
-            ->where('type', 0)
-            ->orderBy('created_at', 'desc')->orderBy('id', 'desc')->first();
-        if($last_message==null)
-        {
-            return view('sstemp::widget_empty')->with(['widget' => $widget,
-                'last_message' => $last_message]);
-        }
-        return view('sstemp::widget')->with(['widget' => $widget,
-            'last_message' => $last_message]);
-    }
 
     public function getLastTemperature()
     {
@@ -57,11 +41,6 @@ class SSTemp extends Sensor
             ->groupBy('day', 'hour')->orderBy('day')->orderBy('hour')
             ->get();
         return $data;
-    }
-
-    public function getJs()
-    {
-        return ['js/tchoblond59/sstemp/sstemp.js'];
     }
 
     public function config()
