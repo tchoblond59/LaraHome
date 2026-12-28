@@ -6,7 +6,9 @@ Le push GitHub et la mise en production sont indépendants. Le lanceur [bin/depl
 
 ## Avant la première bascule
 
-Wolverine utilise une installation Debian 10 avec plusieurs versions de PHP. Lors de l’inspection, LaraHome utilisait PHP-FPM 7.3 et le dernier PHP présent sous `/opt/php` était 8.4.27. **Le contrôle préalable bloque cette configuration.** Prévoir un système maintenu et un PHP CLI et FPM dédiés, de la même version, au moins 8.5.12 et strictement inférieure à 8.6. Le playbook ne compile pas PHP et ne remplace ni le PHP par défaut ni les pools des autres sites.
+Wolverine utilise Debian 10 et plusieurs versions de PHP en parallèle. Le préfixe de LaraHome est `/opt/php/8.5.14`. La version de PHP par défaut du serveur reste indépendante. Le playbook exige les binaires CLI et FPM de la même version, au moins 8.5.12 et strictement inférieure à 8.6. Il ne compile pas PHP et ne remplace ni le PHP par défaut ni les pools des autres sites.
+
+L’installation de PHP 8.5 est compilée depuis les sources et ne reçoit pas les mises à jour APT. Prévoir les correctifs PHP et une migration vers un système maintenu. Pour changer de version, installer le nouveau préfixe séparément, adapter `php_prefix` dans [vars.yml](../ansible/vars.yml) et relancer `bin/deploy check` avant tout déploiement. Le service générique `php85-custom-fpm` utilise `/run/php85-custom/www.sock`. Le service dédié `larahome-fpm` est distinct et sera géré par le playbook lors du déploiement.
 
 - Adapter `php_prefix` à l’installation dédiée. Vérifier PDO MySQL, mbstring, curl, XML, DOM, intl, OpenSSL, fileinfo, bcmath, zip et pcntl en CLI. Le serveur doit aussi fournir Nginx avec TLS valide, systemd, cron, Python 3, runuser, curl, gzip, tar et mysqldump. Le compte SQL doit pouvoir sauvegarder la base, les routines, les événements et les déclencheurs, puis appliquer les migrations.
 - Conserver le compte système `larahome`, le groupe Nginx `www-data`, le lien `current` vers une version dans `releases`, et les répertoires `shared/storage` et `shared/public/uploads`. Vérifier l’espace disponible pour une nouvelle version, une sauvegarde et les anciennes versions.

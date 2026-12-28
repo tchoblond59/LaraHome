@@ -2,7 +2,7 @@
 domain: dom.groupemaurizi.com
 site_user: larahome
 site: "/home/{{ site_user }}/{{ domain }}"
-php_prefix: /opt/php/8.5.12
+php_prefix: /opt/php/8.5.14
 php: "{{ php_prefix }}/bin/php"
 fpm: "{{ php_prefix }}/sbin/php-fpm"
 socket: /run/larahome-fpm/larahome85.sock
