@@ -21,7 +21,7 @@ try {
     const path = new URL(route.request().url()).pathname
     if (path.startsWith('/build/assets/')) return route.fulfill({ path: 'public' + path })
     if (path !== '/') return route.abort()
-    await route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+    await route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html>
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <link rel="stylesheet" href="/build/${entry.css[0]}">
       <script type="application/json" data-page="app">${JSON.stringify(data)}</script>
@@ -127,6 +127,23 @@ try {
   data.props.widgets[1].value = null
   await page.reload()
   await page.getByText('Inconnue', { exact: true }).waitFor({ timeout: 5000 })
+  data.props.widgets = [
+    { ...data.props.widgets[0], kind: 'meter', component: 'energy', label: 'Énergie du mois', value: 3.5 },
+    { ...data.props.widgets[1], kind: 'counter', component: 'cycles', label: 'Compteur de cycles', value: 42, description: 'Ouverte' },
+  ]
+  await page.reload()
+  await page.getByText('3,5 kWh', { exact: true }).waitFor({ timeout: 5000 })
+  await page.getByText('Ouverte', { exact: true }).waitFor({ timeout: 5000 })
+  data.component = 'DeviceSettings'
+  data.props = { errors: {}, userName: 'Camille', csrf: 'test', widget: { id: 2, name: 'Porte', dashboard_id: 1 },
+    kind: 'counter', preview: true, config: null }
+  await page.reload()
+  await page.getByRole('button', { name: 'Créer la configuration' }).waitFor({ timeout: 5000 })
+  data.props.config = { id: 7, nb_cycles: 42 }
+  data.props.controls = [{ id: 'stop', name: 'Arrêter' }]
+  await page.reload()
+  assert(await page.getByRole('button', { name: 'Arrêter' }).isDisabled())
+  assert.equal(await page.getByRole('button', { name: 'Démarrer' }).count(), 0)
   for (const [component, props] of [
     ['Auth', { mode: 'login', userName: null }],
     ['Management', { section: 'user', action: 'create' }],

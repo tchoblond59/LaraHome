@@ -3,45 +3,39 @@
 namespace Tchoblond59\SSCompteur\EventListener;
 
 use App\Events\MSMessageEvent;
-use Tchoblond59\SSCompteur\Events\SSCompteurEvent;
+use App\Plugin;
 use App\Sensor;
+use Tchoblond59\SSCompteur\Events\SSCompteurEvent;
+use Tchoblond59\SSCompteur\Models\SSCompteur;
 use Tchoblond59\SSCompteur\Models\SSCompteurHistory;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Tchoblond59\SSCompteur\SSCompteurPlugin;
 
 class SSCompteurEventListener
 {
-    /**
-     * Create the event listener.
-     *
-     * @return void
-     */
-    public function __construct()
+    public function handle(MSMessageEvent $event): void
     {
-        //
-    }
-
-    /**
-     * Handle the event.
-     *
-     * @param  MSMessageEvent  $event
-     * @return void
-     */
-    public function handle(MSMessageEvent $event)
-    {
-        $sensor = Sensor::where('node_address', '=', $event->message->getNodeId())->where('classname', '=', '\Tchoblond59\SSCompteur\Models\SSCompteur')->first();
-        if($sensor)
-        {
-            $sscompteur_history = new SSCompteurHistory();
-            $sscompteur_history->sensor_id = $sensor->id;
-            $sscompteur_history->kwh = $event->message->getMessage();
-            $sscompteur_history->prix = $sscompteur_history->kwh * 0.14490;
-            $sscompteur_history->save();
-
-            $conso = SSCompteurHistory::getMonthConso($sensor->id);
-            $conso[0]->prix = round($conso[0]->prix,2);
-            $my_event = new SSCompteurEvent($sensor, $conso);
-            event($my_event);
+        if ((int) $event->commande !== 1 || (int) $event->type !== config('plugins.meter_type', 18)
+            || ! is_numeric($event->valeur) || ! is_finite((float) $event->valeur)
+            || ! Plugin::isEnabled(SSCompteurPlugin::ID)) {
+            return;
         }
+
+        $sensor = Sensor::where('node_address', $event->node_address)
+            ->where('sensor_address', $event->sensor_adress)
+            ->whereIn('classname', [SSCompteurPlugin::TYPE, SSCompteur::class, '\\'.SSCompteur::class])->first();
+        if (! $sensor) {
+            return;
+        }
+
+        $reading = new SSCompteurHistory();
+        $reading->sensor_id = $sensor->id;
+        $reading->kwh = (float) $event->valeur;
+        $reading->prix = $reading->kwh * config('plugins.meter_price', 0.14490);
+        $reading->save();
+        $totals = SSCompteurHistory::getMonthConso($sensor->id);
+        if ($totals) {
+            $totals[0]->prix = round($totals[0]->prix, 2);
+        }
+        event(new SSCompteurEvent($sensor, $totals));
     }
 }

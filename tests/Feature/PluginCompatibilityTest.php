@@ -18,7 +18,7 @@ class PluginCompatibilityTest extends TestCase
             \Tchoblond59\SSRelay\SSRelayServiceProvider::class,
             \Tchoblond59\SSRollerShutter\SSRollerShutterServiceProvider::class,
             \Tchoblond59\SSTemp\SSTempServiceProvider::class,
-            \UgoWarembourg\Compteurcycle\CompteurcycleServiceProvider::class,
+            \App\Plugins\CompteurCycle\CycleServiceProvider::class,
         ] as $provider) {
             $this->assertInstanceOf($provider, $this->app->getProvider($provider));
         }

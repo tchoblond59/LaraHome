@@ -119,11 +119,9 @@ Route::get('/user/edit/{id}', 'UserController@edit')->middleware('auth');
 
 Route::post('/user/update/{id}', 'UserController@update')->middleware('auth');
 
-// Keep existing plugin bookmarks while the host owns the settings interface.
 Route::middleware('auth')->group(function () {
-    foreach ([
-        'widget/SSCompteur/{id}', 'widget/infos/{id}',
-    ] as $uri) {
-        Route::get($uri, 'DeviceSettingsController@show');
-    }
+    Route::get('/widget/infos/{id}', 'DeviceSettingsController@legacy');
+    Route::get('/widgets/cycles/{id}', 'DeviceSettingsController@show')
+        ->name('settings.'.\App\Plugins\CompteurCycle\CompteurCyclePlugin::TYPE);
+    Route::post('/widgets/cycles/{id}/config', 'DeviceSettingsController@initialize');
 });

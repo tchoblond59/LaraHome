@@ -2,71 +2,102 @@
 
 namespace App\Http\Controllers;
 
-use App\Dashboards\WidgetData;
 use App\Devices\CycleCounter;
+use App\Devices\DeviceActions;
+use App\Devices\DeviceRegistry;
+use App\Plugin;
+use App\Plugins\CompteurCycle\CompteurCyclePlugin;
+use App\Plugins\CompteurCycle\CycleDevice;
+use App\Sensor;
 use App\Widget;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Tchoblond59\SSCompteur\Models\SSCompteurHistory;
 use UgoWarembourg\Compteurcycle\Models\CompteurCycleConfig;
 use UgoWarembourg\Compteurcycle\Models\CompteurCycleErreur;
 
 final class DeviceSettingsController extends Controller
 {
-    public function show(Request $request, int $id, WidgetData $data)
+    public function __construct(private readonly DeviceRegistry $devices) {}
+
+    private function check(Widget $widget): void
     {
-        $query = Widget::with(['sensor', 'dashboard']);
-        if ($request->is('widget/infos/*')) {
-            $sensorId = CompteurCycleConfig::findOrFail($id)->sensor_id;
-            $widget = $query->where('sensor_id', $sensorId)->get()
-                ->first(fn ($w) => $request->user()->can('show', $w->dashboard));
-            abort_unless($widget, 403);
-        } else {
-            $widget = $query->findOrFail($id);
-            $this->authorize('show', $widget->dashboard);
-        }
+        $this->authorize('show', $widget->dashboard);
+        abort_unless(Plugin::isEnabled(CompteurCyclePlugin::ID), 403);
+        $name = $widget->sensor->classname;
+        abort_unless($this->devices->supports($name) && $this->devices->type($name) === CompteurCyclePlugin::TYPE, 404);
+    }
 
-        $sensor = $widget->sensor;
-        $kind = $data->kind($sensor);
-        abort_if($kind === 'unknown' || app(\App\Devices\DeviceRegistry::class)->widget($sensor->classname), 404);
-        $props = match ($kind) {
-            'counter' => [
-                'config' => CompteurCycleConfig::firstWhere('sensor_id', $sensor->id),
-                'failures' => CompteurCycleErreur::where('sensor_id', $sensor->id)->latest()->paginate(20, ['created_at']),
-            ],
-            'meter' => ['history' => SSCompteurHistory::consoByMonth($sensor->id)],
-        };
+    private function configuration(int $id): array
+    {
+        $config = CompteurCycleConfig::findOrFail($id);
+        $widget = Widget::with(['dashboard', 'sensor'])->where('sensor_id', $config->sensor_id)->get()
+            ->first(fn ($w) => request()->user()->can('show', $w->dashboard));
+        abort_unless($widget, 403);
+        $this->check($widget);
 
-        return Inertia::render('DeviceSettings', $props + [
-            'kind' => $kind, 'widget' => $widget->only('id', 'sensor_id', 'name', 'dashboard_id'),
+        return [$config, $widget];
+    }
+
+    public function legacy(int $id)
+    {
+        [$config, $widget] = $this->configuration($id);
+
+        return $this->settings($widget, $config);
+    }
+
+    public function show(int $id)
+    {
+        $widget = Widget::with(['dashboard', 'sensor'])->findOrFail($id);
+        $this->check($widget);
+
+        return $this->settings($widget, CompteurCycleConfig::firstWhere('sensor_id', $widget->sensor_id));
+    }
+
+    private function settings(Widget $widget, ?CompteurCycleConfig $config)
+    {
+        $device = $this->devices->resolve($widget->sensor, collect([$widget->sensor_id => $config]));
+
+        return Inertia::render('DeviceSettings', [
+            'kind' => 'counter', 'widget' => $widget->only('id', 'sensor_id', 'name', 'dashboard_id'),
+            'config' => $config,
+            'controls' => array_map(fn ($action) => $action->definition(), array_values(DeviceActions::forDevice($device))),
+            'failures' => CompteurCycleErreur::where('sensor_id', $widget->sensor_id)->latest()->paginate(20, ['created_at']),
         ]);
     }
 
-    private function authorizedCounter(int $id): CompteurCycleConfig
+    public function initialize(int $id)
     {
-        abort_if(config('plugins.preview'), 403);
-        $config = CompteurCycleConfig::findOrFail($id);
-        $boards = Widget::with('dashboard')->where('sensor_id', $config->sensor_id)->get();
-        abort_unless($boards->contains(fn ($widget) => request()->user()->can('show', $widget->dashboard)), 403);
+        $widget = Widget::with(['dashboard', 'sensor'])->findOrFail($id);
+        $this->check($widget);
+        DB::transaction(function () use ($widget) {
+            Sensor::lockForUpdate()->findOrFail($widget->sensor_id);
+            if (! CompteurCycleConfig::where('sensor_id', $widget->sensor_id)->exists()) {
+                $config = new CompteurCycleConfig();
+                $config->sensor_id = $widget->sensor_id;
+                $config->commentaire = $widget->name;
+                $config->save();
+            }
+        });
 
-        return $config;
+        return back();
     }
 
     public function saveCounter(int $id, Request $request)
     {
-        $config = $this->authorizedCounter($id);
+        abort_if(config('plugins.preview'), 403);
+        [$config] = $this->configuration($id);
         $fields = $request->validate([
-            'tempsouv' => 'required|numeric',
-            'intervalcycle' => 'required|numeric',
-            'nberreur' => 'required|numeric',
-            'commentaire' => 'required|string',
+            'tempsouv' => 'required|integer|min:0|max:2147483647',
+            'intervalcycle' => 'required|integer|min:0|max:2147483647',
+            'nberreur' => 'required|integer|min:0|max:2147483647',
+            'commentaire' => 'required|string|max:191',
         ]);
         $config->temps_ouverture = $fields['tempsouv'];
         $config->interval_cyclage = $fields['intervalcycle'];
         $config->nb_erreurs_max = $fields['nberreur'];
         $config->commentaire = $fields['commentaire'];
-        $config->save();
-
+        $config->saveOrFail();
         CycleCounter::findOrFail($config->sensor_id)->setRelation('config', $config)->sendConfig();
 
         return back();
@@ -74,9 +105,12 @@ final class DeviceSettingsController extends Controller
 
     public function controlCounter(int $id, Request $request)
     {
-        $config = $this->authorizedCounter($id);
-        $fields = $request->validate(['action' => 'required|in:208,209,210']);
-        CycleCounter::findOrFail($config->sensor_id)->sendStart($fields['action']);
+        abort_if(config('plugins.preview'), 403);
+        [$config, $widget] = $this->configuration($id);
+        $input = $request->validate(['action' => 'required|in:start,stop,restart,208,209,210']);
+        $device = $this->devices->resolve($widget->sensor, collect([$widget->sensor_id => $config]));
+        $action = CycleDevice::COMMANDS[$input['action']] ?? $input['action'];
+        DeviceActions::validated($device, $action, $request->except(['action', '_token']))->execute();
 
         return back();
     }

@@ -11,8 +11,6 @@ use App\Sensor;
 use App\SensorState;
 use App\Widget;
 use Illuminate\Support\Collection;
-use Tchoblond59\SSCompteur\Models\SSCompteurHistory;
-use UgoWarembourg\Compteurcycle\Models\CompteurCycleConfig;
 
 final class WidgetData
 {
@@ -25,16 +23,7 @@ final class WidgetData
             return 'unknown';
         }
         try {
-            $widget = $this->devices->widget($sensor->classname);
-            if ($widget) {
-                return $widget->id;
-            }
-
-            return match ($this->devices->type($sensor->classname)) {
-                'ugowarembourg/compteurcycle:counter' => 'counter',
-                'tchoblond59/sscompteur:meter' => 'meter',
-                default => 'unknown',
-            };
+            return $this->devices->widget($sensor->classname)?->id ?? 'unknown';
         } catch (\OutOfBoundsException) {
             return 'unknown';
         }
@@ -42,11 +31,6 @@ final class WidgetData
 
     public function collect(Collection $widgets): Collection
     {
-        $groups = $widgets->groupBy(fn (Widget $w) => $this->kind($w->sensor));
-        $ids = fn ($type) => $groups->get($type, collect())->pluck('sensor_id');
-        $doors = $ids('counter')->isEmpty() ? collect() : CompteurCycleConfig::with('compteurCycleState')
-            ->whereIn('sensor_id', $ids('counter'))->get()->keyBy('sensor_id');
-
         $native = $widgets->filter(fn (Widget $w) => $w->sensor && $this->devices->supports($w->sensor->classname)
             && $this->devices->widget($w->sensor->classname));
         $disabled = $native->isEmpty() ? [] : Plugin::where('enable', false)->pluck('composer_name')->all();
@@ -59,19 +43,10 @@ final class WidgetData
         $snapshots['mqtt'] = $nodes->isEmpty() ? collect() : SensorState::where('command', 1)->whereIn('node_address', $nodes)
             ->get()->keyBy(fn (SensorState $state) => SensorState::lookupKey($state->node_address, $state->sensor_address, $state->type));
 
-        return $widgets->map(function (Widget $w, $index) use ($doors, $snapshots, $native, $disabled) {
+        return $widgets->map(function (Widget $w, $index) use ($snapshots, $native, $disabled) {
             $id = $w->sensor_id;
             $kind = $this->kind($w->sensor);
-            $state = $native->has($index) ? $this->nativeWidget($w, $snapshots, $disabled) : match ($kind) {
-                'counter' => [
-                    'value' => $doors->get($id)?->nb_cycles,
-                    'description' => $doors->get($id)?->compteurCycleState?->name,
-                    'settings' => $doors->has($id) ? '/widget/infos/'.$doors[$id]->id.'?view=1' : null,
-                ],
-                'meter' => ['settings' => "/widget/SSCompteur/$w->id", 'value' => SSCompteurHistory::where('sensor_id', $id)
-                    ->where('created_at', '>=', now()->startOfMonth())->sum('kwh')],
-                default => [],
-            };
+            $state = $native->has($index) ? $this->nativeWidget($w, $snapshots, $disabled) : [];
 
             return [
                 'id' => $w->id, 'name' => $w->name, 'kind' => $kind, 'sensorId' => $id,
@@ -94,6 +69,8 @@ final class WidgetData
         $settings = 'settings.'.$type;
         $values = $state?->state ?? [];
         $value = match ($definition->component) {
+            'energy' => $values['kwh'] ?? null,
+            'cycles' => $values['cycles'] ?? null,
             'dimmer' => $values['level'] ?? null,
             'shutter' => $values['position'] ?? null,
             'switch' => $values['on'] ?? null,
@@ -108,7 +85,7 @@ final class WidgetData
             'value' => is_bool($value) ? (int) $value : $value,
             'mode' => $values['mode'] ?? null,
             'humidity' => $values['humidity'] ?? null,
-            'description' => $state?->lastSeen?->format('d/m/Y H:i'),
+            'description' => $values['description'] ?? $state?->lastSeen?->format('d/m/Y H:i'),
             'actions' => $enabled ? array_values(array_map(fn ($action) => $action->definition(), DeviceActions::forDevice($device))) : [],
             'settings' => $enabled && $widget->id && Route::has($settings) ? route($settings, ['id' => $widget->id], false) : null,
         ];

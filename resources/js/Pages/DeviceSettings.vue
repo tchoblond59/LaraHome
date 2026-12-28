@@ -4,6 +4,7 @@ import Workspace from '../Components/Workspace.vue'
 import type { Named } from '../dashboard'
 defineProps<{
   widget: Named & { dashboard_id: number; sensor_id: number }
+  controls?: { id: string; name: string }[]
   kind: string; config?: Record<string, string | number> | null; preview: boolean; canConfigure?: boolean
   sensors?: Named[]; periods?: { id: number; from: string; to: string; light_level: number }[]; assigned?: number[]
   power?: number; temperature?: number; mails?: { id: number; email: string }[]
@@ -85,6 +86,11 @@ function calibrate(url: string) {
       </Form>
       <div v-for="m in mails" :key="m.id" class="entry"><span>{{ m.email }}</span><button class="danger" @click="router.post('/delete/sstemp/mail/' + m.id)">Retirer</button></div>
     </template>
+    <Form v-if="kind === 'counter' && !config" class="panel" method="post" :action="'/widgets/cycles/' + widget.id + '/config'">
+      <h2>Compteur de cycles</h2>
+      <p>Créez la configuration avant de recevoir les cycles. Cette étape ne commande pas la porte.</p>
+      <button>Créer la configuration</button>
+    </Form>
     <template v-if="kind === 'counter' && config">
       <Form class="panel" method="post" :action="'/widget/infos/' + config.id">
         <h2>{{ config.nb_cycles }} cycles</h2>
@@ -95,7 +101,11 @@ function calibrate(url: string) {
         </div>
         <label>Commentaire<input name="commentaire" required :value="config.commentaire"></label><button :disabled="preview">Envoyer la configuration</button>
       </Form>
-      <div class="panel"><div class="actions"><button v-for="(name, action) in {208:'Démarrer',209:'Arrêter',210:'Redémarrer'}" :key="action" :disabled="preview" @click="router.post('/widget/commande/' + config.id, {action})">{{ name }}</button></div>
+      <div class="panel">
+        <div class="actions">
+          <button v-for="control in controls" :key="control.id" :disabled="preview"
+            @click="router.post('/widget/commande/' + config.id, { action: control.id })">{{ control.name }}</button>
+        </div>
         <h2>Erreurs</h2><p v-for="(e,i) in failures?.data" :key="i">{{ new Date(e.created_at).toLocaleString('fr-FR') }}</p>
         <Link v-if="failures?.prev_page_url" :href="failures.prev_page_url">Précédent</Link><Link v-if="failures?.next_page_url" :href="failures.next_page_url">Suivant</Link>
       </div>

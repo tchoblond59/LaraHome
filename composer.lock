@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "838745a4d3c154345ee15718d7749c7b",
+    "content-hash": "0c56b74a6cb801290625a78951a9d67e",
     "packages": [
         {
             "name": "brick/math",
@@ -7485,10 +7485,11 @@
             "dist": {
                 "type": "path",
                 "url": "local-plugins/sscompteur",
-                "reference": "09d1bc5ab30cc99d409c49be5b572e2e52eca644"
+                "reference": "f195a5e6f92727f3965edb1574e3324fe5dde7e5"
             },
             "require": {
                 "illuminate/support": "^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "larahome/contracts": "^0.1",
                 "php": "^8.0.2"
             },
             "type": "library",

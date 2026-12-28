@@ -58,7 +58,7 @@ function toggle() {
       </svg>
       <span class="text-sm font-bold">{{ shutter }}</span>
     </div>
-    <div v-else-if="item.kind === 'counter'" class="mt-5 flex items-center gap-5">
+    <div v-else-if="item.component === 'cycles'" class="mt-5 flex items-center gap-5">
       <svg viewBox="0 0 108 88" width="92" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
         <path d="M3 82H105M9 81V24L54 5 99 24V81" stroke-linejoin="round"/>
         <path d="M21 81V31H87V81" fill="#daeee6"/>
@@ -68,8 +68,8 @@ function toggle() {
     </div>
     <SensorWidget v-else-if="item.component === 'thermometer' || item.component === 'presence'" :item="item"/>
     <div v-else class="my-auto py-5">
-      <component :is="item.kind === 'meter' ? Zap : Radio" class="mb-2"/>
-      <strong class="text-2xl">{{ item.value == null ? '—' : item.value + ' kWh' }}</strong>
+      <component :is="item.component === 'energy' ? Zap : Radio" class="mb-2"/>
+      <strong class="text-2xl">{{ item.value == null ? '—' : item.value.toLocaleString('fr-FR') + ' kWh' }}</strong>
       <p class="text-sm">{{ item.description }}</p>
     </div>
     <input v-if="item.component === 'dimmer' || item.component === 'shutter'" v-model.number="level" type="range" min="0" max="100" step="1" :aria-valuetext="level + ' %'" :disabled="!can(item.component === 'dimmer' ? 'level' : 'position')" class="w-full cursor-pointer accent-teal-900" :aria-label="(item.component === 'dimmer' ? 'Luminosité ' : 'Fermeture ') + item.name" @change="emit('change', { action: item.component === 'dimmer' ? 'level' : 'position', value: level })">

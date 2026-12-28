@@ -14,6 +14,7 @@ class SSCompteurServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        $this->loadRoutesFrom(__DIR__.'/routes.php');
         $this->loadMigrationsFrom(__DIR__.'/migrations');
         Event::listen('App\Events\MSMessageEvent', '\Tchoblond59\SSCompteur\EventListener\SSCompteurEventListener');
     }
@@ -23,7 +24,8 @@ class SSCompteurServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function register()
+    public function register(): void
     {
+        $this->app->tag(SSCompteurPlugin::class, \LaraHome\Contracts\Plugins\PluginInterface::class);
     }
 }

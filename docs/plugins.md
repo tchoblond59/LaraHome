@@ -46,6 +46,13 @@ Le catalogue HTTP distant et l’installation de paquets depuis le navigateur on
 
 Netatmo est une dépendance d’intégration distincte. Le processus `mqtt:listen` émet `MSMessageEvent` localement. Les listeners tournent sans session HTTP dans un processus persistant. Éviter les états statiques et les traitements bloquants. Redémarrer `larahome-mqtt` après mise à jour des plugins.
 
+### Compteurs
+
+Les sept types intégrés déclarent leurs équipements et leurs widgets via les contrats. La liste `plugins.legacy` reste disponible pour des extensions historiques et est vide par défaut.
+
+- [SSCompteur](../local-plugins/sscompteur/README.md) fournit le composant `energy`. Il regroupe les kWh du mois par capteur. Vérifier le type des trames SET, l’adresse enfant et la transmission par incréments avant la bascule. Le prix unitaire est configurable sans recalcul des relevés passés.
+- [CompteurCycle](compteur-cycle.md) fournit le composant `cycles` et les actions `start`, `stop` et `restart`. Son intégration se trouve dans [app/Plugins/CompteurCycle](../app/Plugins/CompteurCycle). Le paquet Composer tiers reste installé pour ses modèles et ses migrations. Son provider est exclu de la découverte Laravel pour éviter les doubles traitements.
+
 ### Widgets de mesure et de présence
 
 [SSTemp](../local-plugins/sstemp/README.md) et [SSMotionSensor](../local-plugins/ssmotionsensor/README.md) fournissent des équipements `HasState` sans action. Leurs providers déclarent leurs routes de réglages et leurs widgets. [SensorWidget](../resources/js/Components/SensorWidget.vue) affiche les composants `thermometer` et `presence`.
@@ -66,7 +73,7 @@ Le dashboard groupe les derniers états de SSRelay, SSTemp et SSMotionSensor en 
 | `dimmer` | `level` et `mode` | `level` avec `value` entier de 0 à 100, `mode` avec `mode` égal à `manual`, `auto` ou `time` |
 | `shutter` | `position` en pourcentage de fermeture | `open`, `stop` et `close` sans paramètre, `position` avec `value` entier de 0 à 100 |
 
-Pour un équipement dont l’état provient d’une table dédiée, implémenter [LoadsDashboardReadings](../app/Devices/LoadsDashboardReadings.php). Le registre groupe les capteurs par classe et transmet au constructeur une collection indexée par identifiant. Une collection vide signifie que la lecture a déjà été faite. Chaque type présent ajoute une seule requête, quel que soit le nombre de cartes.
+Pour un équipement dont l’état provient d’une table dédiée, implémenter [LoadsDashboardReadings](../app/Devices/LoadsDashboardReadings.php). Le registre groupe les capteurs par classe et transmet au constructeur une collection indexée par identifiant. Une collection vide signifie que la lecture a déjà été faite. Les requêtes sont groupées par type, quel que soit le nombre de cartes. CompteurCycle charge aussi les libellés des états en une requête groupée.
 
 [DashboardAction](../app/Devices/DashboardAction.php) est un utilitaire de l’hôte qui implémente `ActionInterface`. Il sépare la simulation de l’exécution et accepte une liste de valeurs autorisées pour les paramètres textuels. Ces deux extensions Laravel sont fournies par LaraHome. Le paquet de contrats reste en version 0.1.0.
 

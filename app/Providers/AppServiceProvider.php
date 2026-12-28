@@ -43,7 +43,6 @@ class AppServiceProvider extends ServiceProvider
             return new PluginManager(...$plugins);
         });
         $this->app->scoped(DeviceRegistry::class);
-        $this->app->bind(\UgoWarembourg\Compteurcycle\Models\CompteurCycle::class, \App\Devices\CycleCounter::class);
 
         $this->app->bind(\SpotifyWebAPI\Session::class, function () {
             return new \SpotifyWebAPI\Session(

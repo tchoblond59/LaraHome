@@ -3,63 +3,83 @@
 namespace Tchoblond59\SSCompteur\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use DB;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class SSCompteurHistory extends Model
 {
     protected $table = 'sscompteur_history';
 
-    protected $dates = ['created_at'];
+    private static function monthlyAverage(int $sensorId, string $field): object
+    {
+        $month = (new self())->getConnection()->getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : "DATE_FORMAT(created_at, '%Y-%m')";
+        $totals = self::where('sensor_id', $sensorId)->selectRaw("SUM($field) as total")->groupByRaw($month);
+
+        return DB::query()->fromSub($totals, 'months')->selectRaw("AVG(total) as avg_{$field}_by_month")->first();
+    }
+
+    private static function dailyAverage(int $sensorId, string $field, bool $byWeekday = false)
+    {
+        $alias = "avg_{$field}_by_day";
+        $average = "SUM($field) / COUNT(DISTINCT DATE(created_at))";
+        $query = self::where('sensor_id', $sensorId)->toBase();
+        if (! $byWeekday) {
+            return $query->selectRaw("$average as $alias")->first();
+        }
+
+        $day = (new self())->getConnection()->getDriverName() === 'sqlite'
+            ? "CAST(strftime('%w', created_at) AS INTEGER) + 1"
+            : 'DAYOFWEEK(created_at)';
+
+        return $query->selectRaw("$day as day, $average as {$alias}_of_week")->groupByRaw($day)->orderBy('day')->get()->all();
+    }
 
     public static function avgKwhByMonth($sensor_id)
     {
-        $avg = DB::select("SELECT AVG(kwh) as avg_kwh_by_month FROM (SELECT SUM(kwh) as kwh FROM `sscompteur_history` WHERE sensor_id = ".$sensor_id." GROUP BY MONTH(`created_at`)) TMP");
-        return $avg[0];
+        return self::monthlyAverage($sensor_id, 'kwh');
     }
 
     public static function avgPrixByMonth($sensor_id)
     {
-        $avg = DB::select("SELECT AVG(prix) as avg_prix_by_month FROM (SELECT SUM(prix) as prix FROM `sscompteur_history` WHERE sensor_id = ".$sensor_id." GROUP BY MONTH(`created_at`)) TMP");
-        return $avg[0];
+        return self::monthlyAverage($sensor_id, 'prix');
     }
 
     public static function avgKwhByDay($sensor_id)
     {
-        $avg = DB::select("SELECT SUM(kwh) / COUNT(DISTINCT(DATE(created_at))) as avg_kwh_by_day FROM sscompteur_history WHERE sensor_id = ".$sensor_id);
-        return $avg[0];
+        return self::dailyAverage($sensor_id, 'kwh');
     }
 
     public static function avgPrixByDay($sensor_id)
     {
-        $avg = DB::select("SELECT SUM(prix) / COUNT(DISTINCT(DATE(created_at))) as avg_prix_by_day FROM sscompteur_history WHERE sensor_id = ".$sensor_id);
-        return $avg[0];
+        return self::dailyAverage($sensor_id, 'prix');
     }
 
     public static function avgKwhByDayOfWeek($sensor_id)
     {
-        $avg = DB::select("SELECT DAYOFWEEK(created_at) as day, SUM(kwh)/COUNT(DISTINCT(DATE(created_at))) as avg_kwh_by_day_of_week FROM `sscompteur_history` GROUP BY DAYOFWEEK(`created_at`)");
-        return $avg;
+        return self::dailyAverage($sensor_id, 'kwh', true);
     }
 
     public static function avgPrixByDayOfWeek($sensor_id)
     {
-        $avg = DB::select("SELECT DAYOFWEEK(created_at) as day, SUM(prix)/COUNT(DISTINCT(DATE(created_at))) as avg_prix_by_day_of_week FROM `sscompteur_history` GROUP BY DAYOFWEEK(`created_at`)");
-        return $avg;
+        return self::dailyAverage($sensor_id, 'prix', true);
     }
 
     public static function consoByMonth($sensor_id)
     {
-        $now = Carbon::now();
-        $year = $now->year;
-        $avg = DB::select("SELECT MONTH(created_at) as month ,SUM(kwh) as kwh, SUM(prix) as prix FROM sscompteur_history WHERE sensor_id =".$sensor_id." AND YEAR(created_at) = ".$year." GROUP BY MONTH(created_at) ORDER BY MONTH(created_at)");
-        return $avg;
+        $start = now()->startOfYear();
+        $month = (new self())->getConnection()->getDriverName() === 'sqlite'
+            ? "CAST(strftime('%m', created_at) AS INTEGER)"
+            : 'MONTH(created_at)';
+
+        return self::where('sensor_id', $sensor_id)->where('created_at', '>=', $start)
+            ->where('created_at', '<', $start->copy()->addYear())
+            ->selectRaw("$month as month, SUM(kwh) as kwh, SUM(prix) as prix")
+            ->groupByRaw($month)->orderBy('month')->toBase()->get()->all();
     }
 
     public static function getStats($sensor_id)
     {
-        $allItems = new \Illuminate\Database\Eloquent\Collection;
-
         $a = (array) SSCompteurHistory::avgKwhByMonth($sensor_id);
         $b = (array) SSCompteurHistory::avgPrixByMonth($sensor_id);
         $c = (array) SSCompteurHistory::avgKwhByDay($sensor_id);
@@ -68,13 +88,18 @@ class SSCompteurHistory extends Model
         return array_merge($a,$b,$c,$d);
     }
 
+    public static function monthlyTotals($ids)
+    {
+        $start = now()->startOfMonth();
+
+        return self::whereIn('sensor_id', $ids)->where('created_at', '>=', $start)
+            ->where('created_at', '<', $start->copy()->addMonth())
+            ->selectRaw('sensor_id, SUM(kwh) as kwh, SUM(prix) as prix')
+            ->groupBy('sensor_id')->toBase()->get()->keyBy('sensor_id');
+    }
+
     public static function getMonthConso($sensor_id)
     {
-        $now = Carbon::now();
-        $year = $now->year;
-        $month = $now->month;
-        $avg = DB::select("SELECT SUM(kwh) as kwh, SUM(prix) as prix FROM `sscompteur_history` WHERE sensor_id = ".$sensor_id." AND YEAR(created_at) = ".$year." AND MONTH(created_at) = ".$month." GROUP BY MONTH(created_at)");
-        return $avg;
-
+        return self::monthlyTotals([$sensor_id])->values()->all();
     }
 }

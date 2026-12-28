@@ -69,6 +69,11 @@
         "sort-packages": true,
         "optimize-autoloader": true
     },
+    "extra": {
+        "laravel": {
+            "dont-discover": ["ugowarembourg/compteurcycle"]
+        }
+    },
     "repositories": [
         {
             "type": "path",
