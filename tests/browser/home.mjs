@@ -78,7 +78,7 @@ try {
     ['Auth', { mode: 'login', userName: null }],
     ['Management', { section: 'user', action: 'create' }],
     ['Automation', { section: 'scenario', scenarios: [{ id: 1, name: 'Matin' }] }],
-    ['Messages', { messages: { data: [], current_page: 1, last_page: 1 }, filters: {}, tab_commands: [], tab_types: [] }],
+    ['Messages', { messages: { data: [], current_page: 1 }, filters: {}, tab_commands: [], tab_types: [] }],
     ['Plugins', { plugins: [] }],
     ['Spotify', { preview: true }],
     ['DeviceSettings', { widget: { id: 1, name: 'Cuisine', dashboard_id: 1 }, kind: 'light', periods: [] }],

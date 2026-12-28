@@ -103,7 +103,7 @@ class MessageController extends Controller
         ];
 
         return Inertia::render('Messages', [
-            'messages' => $query->latest()->latest('id')->paginate(50)->withQueryString(),
+            'messages' => $query->latest()->latest('id')->simplePaginate(50)->withQueryString(),
             'sensors' => Sensor::orderBy('name')->get(['id', 'name']),
             'filters' => $request->only('sensor', 'command', 'type', 'dateL', 'dateN'),
             'tab_commands' => $tab_commands,

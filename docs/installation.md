@@ -139,6 +139,6 @@ Ouvrir [http://127.0.0.1:8000](http://127.0.0.1:8000). Les quatre services sont 
 | Un seul tableau visible | Vérifier le propriétaire dans `dashboards.user_id`. L’accueil liste les tableaux du compte courant. |
 | Widget indisponible | Comparer `sensors.classname` au registre et vérifier le raccordement dans WidgetData. |
 | Droits sur storage ou bootstrap/cache | Vérifier les UID et GID de Compose et les droits des dossiers de travail. Ne pas donner les droits d’écriture à tout le monde. |
-| Lecture lente de l’historique | Inspecter les index de `messages`. La copie de développement dispose d’un index local sur `(node_address, sensor_address, created_at)`. Il ne fait pas partie des migrations de présentation. |
+| Lecture lente de l’historique | Vérifier les migrations et les index de `messages` sur `(created_at, id)` et `(node_address, sensor_address, created_at)`. La page affiche 50 messages sans compter tout l’historique. Prévoir du temps et de l’espace disque pour la création initiale des index. |
 
 Arrêter avec `lh_preview stop`. Redémarrer avec `lh_preview up -d --wait`. L’arrêt conserve le volume. Ne jamais exécuter `migrate:fresh` sur une base à conserver.

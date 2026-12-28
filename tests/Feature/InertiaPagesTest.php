@@ -25,6 +25,28 @@ class InertiaPagesTest extends TestCase
         $this->get($path)->assertOk()->assertViewHas('page', fn ($page) => $page['component'] === $component);
     }
 
+    public function testMessagePaginationPreservesFiltersWithoutCountingHistory(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $row = ['node_address' => 1, 'sensor_address' => 2, 'command' => 0,
+            'type' => 0, 'ack' => 0, 'value' => '23', 'created_at' => now()];
+        DB::table('messages')->insert(array_fill(0, 51, $row));
+        DB::table('messages')->insert(array_replace($row, ['command' => 1]));
+
+        DB::enableQueryLog();
+        $first = $this->get('/message?command=0&type=0')->assertOk()->viewData('page')['props']['messages'];
+        $this->assertSame(range(51, 2), array_column($first['data'], 'id'));
+        $this->assertArrayNotHasKey('total', $first);
+        $this->assertStringContainsString('command=0', $first['next_page_url']);
+        $second = $this->get($first['next_page_url'])->assertOk()->viewData('page')['props']['messages'];
+        $this->assertSame([1], array_column($second['data'], 'id'));
+        $this->assertNull($second['next_page_url']);
+        $this->assertNotNull($second['prev_page_url']);
+        foreach (DB::getQueryLog() as $query) {
+            $this->assertDoesNotMatchRegularExpression('/count[(].*from .*messages/i', $query['query']);
+        }
+    }
+
     public function testSessionAndAdministrationScreens(): void
     {
         foreach (['/login', '/password/reset', '/password/reset/test-token'] as $path) {

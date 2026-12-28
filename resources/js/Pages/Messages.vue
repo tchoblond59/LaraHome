@@ -3,7 +3,7 @@ import { Form, Link } from '@inertiajs/vue3'
 import Workspace from '../Components/Workspace.vue'
 import type { Named } from '../dashboard'
 type Reading = { id: number; created_at: string; node_address: number; sensor_address: number; command: number; type: number; ack: number; value: string }
-defineProps<{ messages: { data: Reading[]; current_page: number; last_page: number; prev_page_url?: string; next_page_url?: string }
+defineProps<{ messages: { data: Reading[]; current_page: number; prev_page_url?: string; next_page_url?: string }
   sensors: Named[]; filters: Record<string, string>; tab_commands: string[]; tab_types: string[] }>()
 </script>
 <template>
@@ -24,6 +24,6 @@ defineProps<{ messages: { data: Reading[]; current_page: number; last_page: numb
       </table>
       <p v-if="!messages.data.length">Aucun message.</p>
     </div>
-    <nav class="actions mt-5"><Link v-if="messages.prev_page_url" :href="messages.prev_page_url">Précédent</Link>{{ messages.current_page }} / {{ messages.last_page }}<Link v-if="messages.next_page_url" :href="messages.next_page_url">Suivant</Link></nav>
+    <nav aria-label="Pagination des messages" class="actions mt-5"><Link v-if="messages.prev_page_url" :href="messages.prev_page_url">Précédent</Link><span aria-current="page">Page {{ messages.current_page }}</span><Link v-if="messages.next_page_url" :href="messages.next_page_url">Suivant</Link></nav>
   </Workspace>
 </template>
