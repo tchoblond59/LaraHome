@@ -30,6 +30,9 @@ APP_NAME=LaraHome
 APP_ENV=local
 APP_DEBUG=false
 APP_KEY=base64:$(openssl rand -base64 32)
+REVERB_APP_ID=larahome
+REVERB_APP_KEY=$(openssl rand -hex 16)
+REVERB_APP_SECRET=$(openssl rand -hex 32)
 APP_URL=http://127.0.0.1:8000
 LOCAL_UID=$(id -u)
 LOCAL_GID=$(id -g)
@@ -113,7 +116,7 @@ lh_preview exec -T app php artisan larahome:plugins:list
 lh_preview ps
 ```
 
-Ouvrir [http://127.0.0.1:8000](http://127.0.0.1:8000). Les trois services sont `web` (Nginx), `app` (PHP Artisan Serve) et `db` (MariaDB 10.11). Le seul port publié est celui de Nginx en boucle locale. Le service `app` impose `LARAHOME_PREVIEW=true`. La disposition des tableaux est stockée dans les lignes de `widgets`. La migration de décembre 2026 garde l’ordre historique par identifiant tant que l’utilisateur n’a pas enregistré une disposition.
+Ouvrir [http://127.0.0.1:8000](http://127.0.0.1:8000). Les quatre services sont `reverb` ([WebSocket](temps-reel.md)), `web` (Nginx), `app` (PHP Artisan Serve) et `db` (MariaDB 10.11). Le seul port publié est celui de Nginx en boucle locale. Le service `app` impose `LARAHOME_PREVIEW=true`. La disposition des tableaux est stockée dans les lignes de `widgets`. La migration de décembre 2026 garde l’ordre historique par identifiant tant que l’utilisateur n’a pas enregistré une disposition.
 
 ## Diagnostic
 

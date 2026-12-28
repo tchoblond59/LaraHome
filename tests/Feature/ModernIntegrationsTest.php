@@ -10,7 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Mockery;
 use PhpMqtt\Client\ConnectionSettings;
-use PhpMqtt\Client\MqttClient;
+use PhpMqtt\Client\Contracts\MqttClient;
 use Tchoblond59\LaraLight\Models\LaraLightConfig;
 use Tchoblond59\SSTemp\Models\SSTemp;
 use Tchoblond59\SSTemp\Models\SSTempConfig;

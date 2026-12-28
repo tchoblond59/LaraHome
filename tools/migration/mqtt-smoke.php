@@ -8,7 +8,7 @@ if (!app()->environment('testing') || config('mqtt.host') !== 'larahome-migratio
 }
 $app->make(Illuminate\Contracts\Console\Kernel::class)->call('migrate', ['--force' => true]);
 $received = null;
-$subscriber = new PhpMqtt\Client\MqttClient(config('mqtt.host'), 1883);
+$subscriber = new PhpMqtt\Client\Mqtt3Client(config('mqtt.host'), 1883);
 $subscriber->connect();
 $subscriber->subscribe('migration/12/3/1/1/2', function ($topic, $payload) use (&$received, $subscriber) {
     $received = [$topic, $payload];

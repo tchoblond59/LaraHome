@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\MSMessageEvent;
 use App\Message;
 use App\Mqtt\MSMessage;
-use DebugBar\DebugBar;
+use App\Dashboards\DashboardRealtime;
 use Illuminate\Http\Request;
 use App\Dashboard;
 use Inertia\Inertia;
@@ -41,7 +41,7 @@ class HomeController extends Controller
         ]);
     }
 
-    public function api($api_id, Request $request)
+    public function api($api_id, Request $request, DashboardRealtime $live)
     {
         $reponse = ["status" => "nok"];
         if (is_string(config('services.events.id')) && config('services.events.id') !== ''
@@ -64,6 +64,7 @@ class HomeController extends Controller
                     //Dispatch the event to the subscribers
                     $MsMessage = new MSMessage($message->id);
                     event(new MSMessageEvent($MsMessage, $message->id));
+                    $live->reading((int) $message->node_address, (int) $message->sensor_address);
             }
         }
         return json_encode($reponse);

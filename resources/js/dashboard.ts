@@ -11,7 +11,7 @@ export type Widget = Named & Layout & {
   description?: string
 }
 export type Change = { action: string; value?: number; mode?: string }
-export type Effect = { kind: string; sensor: number | null; value: number }
+export type Effect = { kind: string; sensor: number | null; value?: number; mode?: string }
 
 export type Layout = {
   id: number

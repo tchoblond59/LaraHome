@@ -15,9 +15,26 @@ services:
       interval: 3s
       timeout: 5s
       retries: 30
+  reverb:
+    image: larahome-migration:php85
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    environment:
+      REVERB_HOST: reverb
+      REVERB_PORT: "8080"
+      REVERB_SCHEME: http
+    restart: unless-stopped
   app:
     environment:
       LARAHOME_PREVIEW: "true"
+      DASHBOARD_REALTIME: "${REVERB_APP_KEY:+true}"
+      BROADCAST_DRIVER: "\"null\""
+      REVERB_HOST: reverb
+      REVERB_PORT: "8080"
+      REVERB_SCHEME: http
     image: larahome-migration:php85
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     working_dir: /app
@@ -29,7 +46,7 @@ services:
         condition: service_healthy
   web:
     image: nginx:stable-alpine
-    depends_on: [app]
+    depends_on: [app, reverb]
     ports:
       - "127.0.0.1:8000:80"
     networks: [default, loopback]

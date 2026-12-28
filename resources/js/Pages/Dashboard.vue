@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDashboardRealtime } from '../useDashboardRealtime'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import { ArrowLeft, Check, Pencil, Play, Plus, RotateCcw, Trash2 } from '@lucide/vue'
@@ -8,7 +9,7 @@ import DeviceCard from '../Components/DeviceCard.vue'
 import type { Change, Effect, Layout, Named, Scene, Widget } from '../dashboard'
 
 const props = defineProps<{
-  board: Named; userName: string; csrf: string; preview: boolean
+  reverbKey?: string | null; board: Named; userName: string; csrf: string; preview: boolean
   widgets: Widget[]; scenes: Scene[]; sensors: Named[]; scenarios: Named[]
 }>()
 const editing = ref(false)
@@ -72,9 +73,17 @@ function reset() {
   message.value = ''
   router.reload({ only: ['widgets', 'scenes'] })
 }
-function update(id: number, patch: Partial<Widget>) {
-  overrides.value[id] = { ...overrides.value[id], ...patch }
+function simulate(effects: Effect[]) {
+  if (!props.preview) return
+  for (const { kind, sensor, ...patch } of effects) {
+    for (const w of props.widgets) {
+      if (w.kind === kind && (sensor === null || sensor === w.sensorId)) {
+        overrides.value[w.sensorId] = { ...overrides.value[w.sensorId], ...patch }
+      }
+    }
+  }
 }
+const { status, socketId } = useDashboardRealtime(props, editing, simulate)
 async function send(path: string, change: Change | null, item?: Widget) {
   const key = item ? 'device' + item.sensorId : 'scene'
   if (busy.value.includes(key)) return
@@ -82,23 +91,16 @@ async function send(path: string, change: Change | null, item?: Widget) {
   message.value = ''
   try {
     const response = await fetch('/dashboard/' + props.board.id + '/' + path, {
-      method: 'POST', headers: { 'X-CSRF-TOKEN': props.csrf, Accept: 'application/json', 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'X-Socket-ID': socketId(), 'X-CSRF-TOKEN': props.csrf, Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(change ?? {}),
     })
     if (!response.ok) throw new Error()
     const result = await response.json()
     if (result.status === 'simulated') {
+      simulate(result.effects)
       if (item && change) {
-        const value = change.value ?? ({ open: 0, close: 100, on: 1, off: 0 } as Record<string, number>)[change.action]
-        if (value !== undefined) update(item.sensorId, { value })
-        if (change.mode) update(item.sensorId, { mode: change.mode })
         message.value = item.name + ' · ' + (change.action === 'stop' ? 'Arrêt simulé' : 'Commande simulée')
       } else {
-        for (const effect of result.effects as Effect[]) {
-          for (const w of items.value) {
-            if (w.kind === effect.kind && (effect.sensor === null || w.sensorId === effect.sensor)) update(w.sensorId, { value: effect.value })
-          }
-        }
         message.value = result.skipped ? 'Simulation partielle · Actions ignorées : ' + result.skipped : 'Scénario simulé'
       }
     } else {
@@ -128,6 +130,7 @@ function addWidget() {
     <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-4xl font-extrabold tracking-tight wrap-anywhere">{{ board.name }}</h1>
+        <p v-if="status" role="status" class="text-sm font-bold">{{ status }}</p>
         <p v-if="preview" class="mt-2 text-sm text-stone-600">Aperçu local · Commandes simulées, sans envoi aux appareils.</p>
       </div>
       <div v-if="!editing" class="flex gap-2">

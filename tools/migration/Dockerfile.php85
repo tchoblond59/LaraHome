@@ -3,3 +3,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git unzip libcurl4-openssl-dev libonig-dev libsqlite3-dev libxml2-dev libzip-dev libicu-dev \
     && docker-php-ext-install -j2 bcmath curl intl mbstring pdo_mysql pdo_sqlite zip \
     && rm -rf /var/lib/apt/lists/*
+RUN docker-php-ext-install pcntl

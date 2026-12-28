@@ -10,19 +10,18 @@
     "minimum-stability": "stable",
     "require": {
         "php": "~8.5.12",
-        "doctrine/dbal": "^3.0",
         "inertiajs/inertia-laravel": "^3.0",
-        "jwilsson/spotify-web-api-php": "^6.0",
+        "jwilsson/spotify-web-api-php": "^7.0",
         "larahome/contracts": "dev-main",
         "laravel/framework": "^13.0",
-        "laravel/legacy-factories": "^1.0",
+        "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
         "laravel/ui": "^4.0",
         "nesbot/carbon": "^3.0",
-        "php-mqtt/client": "^2.3",
+        "php-mqtt/client": "^3.0",
         "predis/predis": "^3.0",
         "spatie/eloquent-sortable": "^5.0",
-        "spatie/laravel-permission": "^7.0",
+        "spatie/laravel-permission": "^8.0",
         "tchoblond59/laralight": "dev-master",
         "tchoblond59/sscompteur": "dev-master",
         "tchoblond59/ssmotionsensor": "dev-master",
@@ -37,7 +36,7 @@
         "barryvdh/laravel-ide-helper": "^3.0",
         "filp/whoops": "~2.0",
         "mockery/mockery": "^1.0",
-        "phpunit/phpunit": "^12.0",
+        "phpunit/phpunit": "^13.0",
         "fakerphp/faker": "^1.23"
     },
     "autoload": {
@@ -75,7 +74,9 @@
             "type": "path",
             "url": "local-plugins/*",
             "options": {
-                "versions": {"larahome/contracts": "dev-main"},
+                "versions": {
+                    "larahome/contracts": "dev-main"
+                },
                 "symlink": false
             }
         }

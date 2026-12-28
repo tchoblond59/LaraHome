@@ -3,7 +3,7 @@
 namespace App\Mqtt;
 
 use PhpMqtt\Client\ConnectionSettings;
-use PhpMqtt\Client\MqttClient;
+use PhpMqtt\Client\Contracts\MqttClient;
 
 class MqttSender
 {

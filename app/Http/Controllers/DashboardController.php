@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Dashboard;
+use App\Dashboards\DashboardRealtime;
 use App\Dashboards\WidgetData;
 use App\Dashboards\WidgetLayout;
 use Illuminate\Validation\Rule;
@@ -14,7 +15,7 @@ use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    public function __construct()
+    public function __construct(private readonly DashboardRealtime $live)
     {
         $this->middleware('auth');
     }
@@ -36,6 +37,7 @@ class DashboardController extends Controller
             'userName' => $request->user()->name,
             'csrf' => csrf_token(),
             'preview' => config('plugins.preview'),
+            'reverbKey' => config('broadcasting.dashboard_enabled') ? config('broadcasting.connections.reverb.key') : null,
             'widgets' => fn () => $data->collect($board->widgets()->with('sensor')
                 ->orderByRaw('position IS NULL')->orderBy('position')->orderBy('id')->get()),
             'scenes' => fn () => $board->scenarioWidgets()->with('scenario')->get()
@@ -62,6 +64,7 @@ class DashboardController extends Controller
             'widgets.*.color' => ['present', 'nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
         ]);
         $layout->save($board, $data['widgets']);
+        $this->live->refresh($id);
 
         return redirect()->route('dashboard', ['id' => $id]);
     }
@@ -90,6 +93,7 @@ class DashboardController extends Controller
         $widget->sensor_id = $data['sensor'];
         $widget->name = $data['name'];
         $board->widgets()->save($widget);
+        $this->live->refresh($id);
 
         return back();
     }
@@ -99,6 +103,7 @@ class DashboardController extends Controller
         $board = $this->board($id);
         $data = $request->validate(['widget' => 'required|integer']);
         $board->widgets()->findOrFail($data['widget'])->delete();
+        $this->live->refresh($id);
 
         return back();
     }
@@ -108,6 +113,7 @@ class DashboardController extends Controller
         $board = $this->board($id);
         $data = $request->validate(['scenario' => 'required|integer|exists:scenarios,id']);
         $board->scenarios()->syncWithoutDetaching([$data['scenario']]);
+        $this->live->refresh($id);
 
         return back();
     }
@@ -117,6 +123,7 @@ class DashboardController extends Controller
         $board = $this->board($id);
         $data = $request->validate(['scenario' => 'required|integer']);
         $board->scenarioWidgets()->findOrFail($data['scenario'])->delete();
+        $this->live->refresh($id);
 
         return back();
     }

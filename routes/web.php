@@ -12,6 +12,7 @@
 */
 
 Auth::routes();
+Route::post('/broadcasting/auth', 'DashboardBroadcastController@__invoke')->middleware('auth');
 
 Route::get('/error/{code}', function($code){
     return view('errors.'.$code);

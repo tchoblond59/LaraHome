@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Dashboard;
+use App\Dashboards\DashboardRealtime;
 use App\Dashboards\WidgetData;
 use App\Devices\DeviceRegistry;
 use App\MSCommand;
@@ -14,7 +15,7 @@ use Tchoblond59\SSRelay\Controllers\SSRelayController;
 
 final class DashboardActionController extends Controller
 {
-    public function __construct()
+    public function __construct(private readonly DashboardRealtime $live)
     {
         $this->middleware('auth');
     }
@@ -39,7 +40,18 @@ final class DashboardActionController extends Controller
         $package = explode(':', $devices->type($row->sensor->classname))[0];
         abort_if(Plugin::where('composer_name', $package)->where('enable', false)->exists(), 403);
         if (config('plugins.preview')) {
-            return response()->json(['status' => 'simulated']);
+            $effect = ['kind' => $kind, 'sensor' => $row->sensor_id];
+            $effect += match ($input['action']) {
+                'mode' => ['mode' => $input['mode']],
+                'on' => ['value' => 1],
+                'close' => ['value' => 100],
+                'off', 'open' => ['value' => 0],
+                'stop' => [],
+                default => ['value' => (int) $input['value']],
+            };
+            $this->live->simulation($id, [$effect]);
+
+            return response()->json(['status' => 'simulated', 'effects' => [$effect]]);
         }
 
         $sensor = $devices->resolve($row->sensor)->sensor;
@@ -67,6 +79,8 @@ final class DashboardActionController extends Controller
             app(SSRelayController::class)->toggle(new Request($params));
         }
 
+        $this->live->refresh($id);
+
         return response()->json(['status' => 'sent']);
     }
 
@@ -78,6 +92,7 @@ final class DashboardActionController extends Controller
         abort_unless($scenario?->enable, 409);
         if (!config('plugins.preview')) {
             $scenario->play();
+            $this->live->refresh($id);
 
             return response()->json(['status' => 'sent']);
         }
@@ -106,6 +121,8 @@ final class DashboardActionController extends Controller
                 $skipped++;
             }
         }
+
+        $this->live->simulation($id, $effects);
 
         return response()->json(['status' => 'simulated', 'effects' => $effects, 'skipped' => $skipped]);
     }

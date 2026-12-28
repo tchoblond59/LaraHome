@@ -10,7 +10,7 @@
 4. La vue racine [app.blade.php](../resources/views/app.blade.php) charge [main.ts](../resources/js/main.ts). Vite résout les pages de `resources/js/Pages` avec `import.meta.glob`.
 5. [Dashboard.vue](../resources/js/Pages/Dashboard.vue) gère les filtres, les formulaires et les commandes. [WidgetGrid.vue](../resources/js/Components/WidgetGrid.vue) organise les cartes. [DeviceCard.vue](../resources/js/Components/DeviceCard.vue) affiche une carte et émet les intentions de l’utilisateur.
 
-L’accueil et les tableaux utilisent Vue 3, Inertia 3 et TypeScript. Le CSS de [resources/css/app.css](../resources/css/app.css) charge Tailwind 4 et déclare les dossiers de composants à analyser. Les pages de réglages historiques utilisent encore Blade et leurs propres fichiers compilés. `tools/legacy-mix` conserve les anciens manifestes. Garder les assets des pages existantes tant qu’elles les utilisent.
+L’accueil et les tableaux utilisent Vue 3, Inertia 3 et TypeScript. Le CSS de [resources/css/app.css](../resources/css/app.css) charge Tailwind 4 et déclare les dossiers de composants à analyser. Les pages de réglages historiques utilisent encore Blade et leurs propres fichiers compilés. Garder les assets des pages existantes tant qu’elles les utilisent.
 
 ## Routes HTTP
 
@@ -74,7 +74,7 @@ Les champs `description` et `settings` dépendent du type. Une valeur inconnue p
 | shutter | `position` | `value` de 0 à 100, en pourcentage de fermeture |
 | relay | `on`, `off` | Aucun |
 
-Les autres types sont consultatifs sur le dashboard. Les commandes de l’aperçu renvoient `simulated` et les commandes connectées `sent`. Le client garde les valeurs simulées par ID de capteur pour actualiser plusieurs représentations du même appareil. La simulation ne survit pas à un rechargement complet. Le dashboard ne s’abonne pas encore à Echo. En mode connecté, il relit les widgets après une commande et propose une actualisation manuelle.
+Les autres types sont consultatifs sur le dashboard. Les commandes de l’aperçu renvoient `simulated` et les commandes connectées `sent`. Le client garde les valeurs simulées par ID de capteur pour actualiser plusieurs représentations du même appareil. La simulation ne survit pas à un rechargement complet. [Echo](temps-reel.md) reçoit les changements du tableau sur un canal privé. En mode connecté, il relit les widgets après une commande et propose une actualisation manuelle.
 
 ## Compilation et vérification
 
@@ -83,7 +83,7 @@ npm ci
 npm run build
 npx playwright install chromium --only-shell
 npm run test:browser
-bash tools/migration/php85 vendor/bin/phpunit --do-not-cache-result
+bash tools/migration/php85 vendor/bin/phpunit --do-not-record-test-run-history
 ```
 
 `npm run build` exécute `vue-tsc --noEmit` avant Vite. `npm run dev` sert au développement avec Vite lorsque le navigateur peut joindre le serveur de développement. Pour l’aperçu Docker standard, utiliser les fichiers compilés et vérifier que `public/hot` ne pointe pas vers un serveur arrêté.

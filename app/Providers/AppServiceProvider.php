@@ -47,8 +47,13 @@ class AppServiceProvider extends ServiceProvider
                 route('spotify_ok')
             );
         });
-        $this->app->bind(\PhpMqtt\Client\MqttClient::class, function () {
-            return new \PhpMqtt\Client\MqttClient(
+        $this->app->bind(\PhpMqtt\Client\Contracts\MqttClient::class, function ($app) {
+            // Existing plugin integrations can still supply the previous container key.
+            if ($app->bound('PhpMqtt\Client\MqttClient')) {
+                return $app->make('PhpMqtt\Client\MqttClient');
+            }
+
+            return new \PhpMqtt\Client\Mqtt3Client(
                 config('mqtt.host'),
                 (int) config('mqtt.port')
             );

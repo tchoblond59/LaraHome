@@ -14,6 +14,7 @@ Le projet utilise Laravel 13, PHP 8.5, MariaDB, Vue 3, Inertia 3, TypeScript, Vi
 | Déplacer, agrandir et personnaliser les cartes | [Utiliser les tableaux](docs/tableaux.md) |
 | Comprendre les plugins ou en ajouter un | [Architecture et exemple PHP](docs/plugins.md) |
 | Développer un widget Vue et tester ses actions | [Frontend et API du dashboard](docs/frontend.md) |
+| Synchroniser les widgets entre onglets | [Reverb et Echo](docs/temps-reel.md) |
 | Comprendre le trajet des messages et les limites de l’aperçu | [MySensors, MQTT et scénarios](docs/domotique.md) |
 
 ## Relancer une installation locale existante
@@ -43,7 +44,7 @@ Pour arrêter l’aperçu tout en gardant les données, lancer `docker compose -
 
 Le fichier [compose.preview.yaml](compose.preview.yaml) active la simulation des commandes du nouveau dashboard. Les gestes sur les équipements modifient l’affichage du navigateur. Les changements de présentation, l’ajout et le retrait de widgets sont de véritables écritures dans la base locale.
 
-L’application et MariaDB sont sur un réseau Docker interne. Nginx publie uniquement le port local 8000. Aucun broker, serveur Reverb, worker ou planificateur ne démarre avec cet aperçu. Les données affichées viennent de la copie locale. Le bouton **Réinitialiser** relit ces valeurs.
+L’application et MariaDB sont sur un réseau Docker interne. Nginx publie uniquement le port local 8000. Reverb partage ce réseau interne. Aucun broker, worker ou planificateur ne démarre avec cet aperçu. Les données affichées viennent de la copie locale. Le bouton **Réinitialiser** relit ces valeurs.
 
 **Hors aperçu, une action peut piloter un équipement physique.** La simulation du dashboard ne couvre pas toutes les anciennes routes. Garder les essais isolés et ne pas connecter la copie locale aux services de production.
 
@@ -70,7 +71,7 @@ Le registre sait résoudre les plugins historiques et les équipements conformes
 ## Vérifier une modification
 
 ```bash
-bash tools/migration/php85 vendor/bin/phpunit --do-not-cache-result
+bash tools/migration/php85 vendor/bin/phpunit --do-not-record-test-run-history
 npm run build
 npx playwright install chromium --only-shell
 npm run test:browser
