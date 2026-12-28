@@ -53,7 +53,7 @@ final class DeviceRegistry
     {
         $class = $this->models[$this->type($name)] ?? throw new OutOfBoundsException("Not a legacy sensor: $name");
 
-        return new $class();
+        return $this->container->make($class);
     }
 
     public function resolve(Sensor $sensor): DeviceInterface

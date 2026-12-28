@@ -174,8 +174,12 @@ class MSMessage
 
     protected $topic_prefix;
 
-    public function __construct($id)
+    public function __construct($id = null)
     {
+        if ($id === null || $id === 0) {
+            return;
+        }
+
         $mess = $id instanceof Message ? $id : Message::find($id);
         if($mess != null)
         {

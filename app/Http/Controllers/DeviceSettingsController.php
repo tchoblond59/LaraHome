@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Dashboards\WidgetData;
+use App\Devices\CycleCounter;
 use App\Message;
 use App\Sensor;
+use App\SensorState;
 use App\Widget;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,6 @@ use Tchoblond59\SSRelay\Models\SSRelayConfig;
 use Tchoblond59\SSTemp\Models\SSTemp;
 use Tchoblond59\SSTemp\Models\SSTempConfig;
 use Tchoblond59\SSTemp\Models\SSTempEmail;
-use UgoWarembourg\Compteurcycle\Controllers\CompteurcycleController;
 use UgoWarembourg\Compteurcycle\Models\CompteurCycleConfig;
 use UgoWarembourg\Compteurcycle\Models\CompteurCycleErreur;
 
@@ -37,14 +38,11 @@ final class DeviceSettingsController extends Controller
         $sensor = $widget->sensor;
         $kind = $data->kind($sensor);
         abort_if($kind === 'unknown', 404);
-        $messages = Message::where('node_address', $sensor->node_address);
-        $readings = (clone $messages)->where('sensor_address', $sensor->sensor_address)->where('command', 1);
+        $readings = Message::where('node_address', $sensor->node_address)
+            ->where('sensor_address', $sensor->sensor_address)->where('command', 1);
         $props = match ($kind) {
             'light' => $this->light($sensor),
-            'shutter' => [
-                'power' => (clone $messages)->where('sensor_address', 6)->where('type', 17)->latest()->value('value'),
-                'temperature' => $messages->where('sensor_address', 3)->where('type', 0)->latest()->value('value'),
-            ],
+            'shutter' => $this->shutter($sensor),
             'relay' => [
                 'config' => SSRelayConfig::firstWhere('sensor_id', $sensor->id),
                 'history' => $readings->latest()->limit(10)->get(['created_at', 'value']),
@@ -64,6 +62,16 @@ final class DeviceSettingsController extends Controller
         return Inertia::render('DeviceSettings', $props + [
             'kind' => $kind, 'widget' => $widget->only('id', 'sensor_id', 'name', 'dashboard_id'),
         ]);
+    }
+
+    private function shutter(Sensor $sensor): array
+    {
+        $states = SensorState::where('node_address', $sensor->node_address)->where('command', 1)
+            ->where(fn ($query) => $query->where(['sensor_address' => 6, 'type' => 17])
+                ->orWhere(['sensor_address' => 3, 'type' => 0]))
+            ->pluck('value', 'type');
+
+        return ['power' => $states->get(17), 'temperature' => $states->get(0)];
     }
 
     private function light(Sensor $sensor): array
@@ -90,26 +98,42 @@ final class DeviceSettingsController extends Controller
         ];
     }
 
-    private function authorizeCounter(int $id): void
+    private function authorizedCounter(int $id): CompteurCycleConfig
     {
         abort_if(config('plugins.preview'), 403);
         $config = CompteurCycleConfig::findOrFail($id);
         $boards = Widget::with('dashboard')->where('sensor_id', $config->sensor_id)->get();
         abort_unless($boards->contains(fn ($widget) => request()->user()->can('show', $widget->dashboard)), 403);
+
+        return $config;
     }
 
-    public function saveCounter(int $id, Request $request, CompteurcycleController $counter)
+    public function saveCounter(int $id, Request $request)
     {
-        $this->authorizeCounter($id);
+        $config = $this->authorizedCounter($id);
+        $fields = $request->validate([
+            'tempsouv' => 'required|numeric',
+            'intervalcycle' => 'required|numeric',
+            'nberreur' => 'required|numeric',
+            'commentaire' => 'required|string',
+        ]);
+        $config->temps_ouverture = $fields['tempsouv'];
+        $config->interval_cyclage = $fields['intervalcycle'];
+        $config->nb_erreurs_max = $fields['nberreur'];
+        $config->commentaire = $fields['commentaire'];
+        $config->save();
 
-        return $counter->postInfo($id, $request);
+        CycleCounter::findOrFail($config->sensor_id)->setRelation('config', $config)->sendConfig();
+
+        return back();
     }
 
-    public function controlCounter(int $id, Request $request, CompteurcycleController $counter)
+    public function controlCounter(int $id, Request $request)
     {
-        $this->authorizeCounter($id);
-        $request->validate(['action' => 'required|in:208,209,210']);
+        $config = $this->authorizedCounter($id);
+        $fields = $request->validate(['action' => 'required|in:208,209,210']);
+        CycleCounter::findOrFail($config->sensor_id)->sendStart($fields['action']);
 
-        return $counter->postCommande($id, $request);
+        return back();
     }
 }

@@ -8,7 +8,7 @@
 
 namespace Tchoblond59\SSMotionSensor\Models;
 use App\Message;
-use App\Mqtt\MSMessage;
+use App\SensorState;
 use App\Sensor;
 
 class SSMotionSensor extends Sensor
@@ -26,41 +26,13 @@ class SSMotionSensor extends Sensor
         return $last_busy;
     }
 
-    public function getBatteryLevel()
+    public function getBatteryLevel(): string|int
     {
-        $message = Message::where('node_address', $this->node_address)
-            ->where('sensor_address', 255)
-            ->where('command', 3)
-            ->where('type', 0)
-            ->orderBy('created_at', 'desc')->orderBy('id', 'desc')
-            ->first();
-        if($message)
-        {
-            return $message->value;
-        }
-        else
-        {
-            return -1;
-        }
+        return SensorState::currentValue($this->node_address, 255, 0, 3) ?? -1;
     }
 
-    public function getState()
+    public function getState(): string|int
     {
-        $last_message = Message::where('node_address', $this->node_address)
-            ->where('sensor_address', $this->sensor_address)
-            ->where('type', 16)
-            ->where('command', 1)
-            ->orderBy('created_at', 'desc')->orderBy('id', 'desc')
-            ->first();
-
-        if($last_message)
-        {
-            return $last_message->value;
-        }
-        else
-        {
-            return -1;
-        }
+        return SensorState::currentValue($this->node_address, $this->sensor_address, 16) ?? -1;
     }
-
 }

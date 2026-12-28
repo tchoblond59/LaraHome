@@ -9,7 +9,6 @@
 namespace Tchoblond59\LaraLight\Models;
 
 use App\Sensor;
-use App\Message;
 use DB;
 use App\Mqtt\MSMessage;
 use App\Mqtt\MqttSender;
@@ -37,7 +36,7 @@ class LaraLight extends Sensor
         {
             $type = 'V_STATUS';
         }
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
         $message->set($this->node_address, $this->sensor_address, $type,1);
         $message->setMessage($level);
         MqttSender::sendMessage($message);
@@ -92,7 +91,7 @@ class LaraLight extends Sensor
     public function sendConfig()
     {
         $config = $this->config;
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
 
         $message->set($this->node_address, $this->sensor_address, 'V_VAR1',0);
         $message->setMessage($config->dimmer_delay);

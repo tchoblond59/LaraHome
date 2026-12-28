@@ -5,25 +5,16 @@ namespace Tchoblond59\SSTemp\Models;
 use App\Sensor;
 
 use App\Message;
+use App\SensorState;
 use Carbon\Carbon;
 use DB;
 
 class SSTemp extends Sensor
 {
 
-    public function getLastTemperature()
+    public function getLastTemperature(): ?string
     {
-        $last_message = Message::where('node_address', '=', $this->node_address)
-            ->where('sensor_address', '=', $this->sensor_address)
-            ->where('command', '=', 1)
-            ->where('type', 0)
-            ->orderBy('created_at', 'desc')->orderBy('id', 'desc')->first();
-        if($last_message != null)
-        {
-            return $last_message->value;
-        }
-        else
-            return null;
+        return SensorState::currentValue($this->node_address, $this->sensor_address, 0);
     }
 
     public function getTempStats()

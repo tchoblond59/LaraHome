@@ -60,8 +60,15 @@ L’isolation réseau de Compose est une protection distincte. Les anciennes pag
 
 ## État courant et historique
 
-Chaque trame acceptée reste dans `messages`. Pour les mesures MySensors SET (`command = 1`), le déclencheur SQL `messages_after_insert_state` actualise aussi `sensor_states` dans la même transaction, avant que les plugins reçoivent `MSMessageEvent`. La clé primaire associe `node_address`, `sensor_address` et `type`. Un capteur qui envoie température et humidité a donc deux états. Le champ `value` garde la valeur brute, `received_at` reprend `messages.created_at` et `message_id` identifie la mesure source.
+Chaque trame acceptée reste dans `messages`. Deux déclencheurs SQL mettent à jour `sensor_states` dans la même transaction, avant l’émission de `MSMessageEvent`.
 
-La date la plus récente l’emporte, puis le plus grand identifiant en cas d’égalité. Une mesure non datée passe après une mesure datée. Les autres commandes ne changent pas ces états. Les widgets température, relais et mouvement chargent leurs états en une seule requête. Les historiques, totaux mensuels et états calculés par les plugins conservent leurs sources habituelles.
+| Trame | Condition | Déclencheur |
+| --- | --- | --- |
+| Mesure SET | `command = 1` | `messages_after_insert_state` |
+| Batterie du nœud | `command = 3`, `sensor_address = 255`, `type = 0` | `messages_after_insert_battery` |
 
-La [migration](../database/migrations/2026_12_28_133355_create_sensor_states_table.php) installe le déclencheur avant de reprendre l’historique, sans rejouer les événements ni les actions. Elle lit le journal complet pour identifier les dernières mesures. Une correction par `UPDATE`, une suppression ou une purge manuelle des messages ne recalcule pas les états. Pour restaurer une sauvegarde, conserver ensemble les deux tables et le déclencheur. La migration inverse supprime seulement le déclencheur et `sensor_states`.
+La clé primaire associe `node_address`, `sensor_address`, `command` et `type`. La température et l’humidité restent distinctes, tout comme une mesure de type 0 et la batterie. La colonne `value` garde la valeur brute, `received_at` reprend `messages.created_at` et `message_id` identifie la mesure source. La date la plus récente l’emporte, puis le plus grand identifiant en cas d’égalité. Une mesure non datée passe après une mesure datée.
+
+Les widgets température, relais et mouvement chargent leurs états en une seule requête. Les plugins lisent aussi les états courants pour les alertes, la batterie et les mesures annexes des volets. La dernière détection positive est historique car le capteur peut avoir signalé la fin du mouvement depuis. Les totaux et états calculés par les plugins conservent leurs tables métier.
+
+La [migration initiale](../database/migrations/2026_12_28_133355_create_sensor_states_table.php) et la [migration des batteries](../database/migrations/2026_12_28_134248_add_command_to_sensor_states_table.php) installent les déclencheurs avant de reprendre les valeurs sans rejouer les événements. Une correction par `UPDATE`, une suppression ou une purge manuelle des messages ne recalcule pas les états. Pour restaurer une sauvegarde, conserver ensemble les deux tables et les deux déclencheurs. Annuler la migration des batteries conserve les états SET et tout l’historique.

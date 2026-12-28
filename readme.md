@@ -67,7 +67,7 @@ flowchart LR
     L --> M[MQTT]
     M -->|mysensors-out| B[Artisan mqtt:listen]
     B --> H[messages]
-    H -->|SET| T[sensor_states]
+    H -->|SET et batterie| T[sensor_states]
     W --> T
     B --> E[MSMessageEvent]
     E --> P

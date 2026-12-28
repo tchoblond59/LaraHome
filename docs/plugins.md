@@ -30,7 +30,7 @@ Un équipement peut figurer sur plusieurs tableaux. Chaque représentation garde
 3. Utiliser le petit interrupteur du paquet choisi. La position à droite indique un plugin actif. Le même contrôle permet d’activer les commandes et les scénarios. Le contrôleur appelle son propre hook `onEnable()`. La désactivation utilise `onDisable()`. Les migrations et la publication d’assets ne font plus partie de cette opération.
 4. Ajouter un capteur puis l’associer au tableau. Ouvrir la roue dentée de sa carte pour vérifier ses réglages.
 
-Le catalogue HTTP distant et l’installation de paquets depuis le navigateur ont été retirés. Les six copies dans `local-plugins` conservent leurs traitements PHP. Les composants Vue appartiennent à LaraHome. La copie SSTemp garde sa vue d’e-mail. Le paquet externe CompteurCycle conserve ses sources d’origine dans Composer, mais LaraHome remplace ses écrans et protège ses actions. Lors d’une synchronisation depuis les dépôts des plugins, préserver ces adaptations et le middleware `AuthorizeDeviceSettings`.
+Le catalogue HTTP distant et l’installation de paquets depuis le navigateur ont été retirés. Les six copies dans `local-plugins` conservent leurs traitements PHP. Les composants Vue appartiennent à LaraHome. La copie SSTemp garde sa vue d’e-mail. Le paquet externe CompteurCycle conserve ses sources d’origine dans Composer. LaraHome remplace ses écrans, protège ses actions et utilise [CycleCounter](../app/Devices/CycleCounter.php) pour publier les commandes sans lire le premier message de la base. Lors d’une synchronisation depuis les dépôts des plugins, préserver ces adaptations et le middleware `AuthorizeDeviceSettings`.
 
 ## Plugins disponibles
 
@@ -38,7 +38,7 @@ Le catalogue HTTP distant et l’installation de paquets depuis le navigateur on
 | --- | --- | --- |
 | `tchoblond59/laralight` | `light` | État, intensité et mode de la configuration du relais |
 | `tchoblond59/ssrollershutter` | `shutter` | Pourcentage de fermeture du volet |
-| `tchoblond59/ssrelay` | `relay` | Dernier message de statut MySensors |
+| `tchoblond59/ssrelay` | `relay` | État SET de type 2 |
 | `tchoblond59/sstemp` | `temperature` | Dernière mesure de température |
 | `tchoblond59/ssmotionsensor` | `motion` | Dernier état de mouvement |
 | `tchoblond59/sscompteur` | `meter` | Somme des kWh depuis le début du mois |
@@ -176,7 +176,7 @@ La validation est stricte. La chaîne `"70"` ne vaut pas l’entier `70`. Une en
 
 ## Mettre à jour les sources embarquées
 
-Le dépôt Composer de type `path` référence `local-plugins/*` avec `symlink: false`. Un changement dans le dépôt voisin ne se propage ni dans cette copie ni dans `vendor`. Les six dépôts de plugins sont synchronisés sur la branche `codex/laravel-13`. Les champs `local_revision` et `local_branch` identifient les sources PHP embarquées. Les références d’origine restent dans [sources.json](../local-plugins/sources.json). La copie actuelle des contrats provient de `efd4e6ba5b0f50ff5967ba9e10e35d3d15cb52a9`.
+Le dépôt Composer de type `path` référence `local-plugins/*` avec `symlink: false`. Un changement dans le dépôt voisin ne se propage ni dans cette copie ni dans `vendor`. Les six dépôts de plugins sont synchronisés sur la branche `master`. Les champs `local_revision` et `local_branch` identifient les sources PHP embarquées. Les références d’origine restent dans [sources.json](../local-plugins/sources.json). La copie actuelle des contrats provient de `efd4e6ba5b0f50ff5967ba9e10e35d3d15cb52a9`.
 
 Après les tests et le commit dans le dépôt des contrats, exécuter depuis LaraHome avec le PHP du projet.
 
@@ -192,17 +192,15 @@ L’extraction ne supprime pas les fichiers devenus obsolètes. Examiner le diff
 
 ## Lire la dernière mesure
 
-Un plugin peut lire [SensorState](../app/SensorState.php) pour une valeur SET instantanée. Exemple pour la température MySensors (type 0) d’un capteur déjà autorisé.
+Utiliser [SensorState](../app/SensorState.php) pour la valeur courante d’un capteur déjà autorisé. Le quatrième argument vaut 1 (SET) par défaut. La batterie est une trame interne de commande 3.
 
 ```php
-$state = \App\SensorState::query()
-    ->where('node_address', $sensor->node_address)
-    ->where('sensor_address', $sensor->sensor_address)
-    ->where('type', 0)
-    ->first();
+use App\SensorState;
 
-$value = $state?->value;
-$receivedAt = $state?->received_at;
+$temperature = SensorState::currentValue($sensor->node_address, $sensor->sensor_address, 0);
+$battery = SensorState::currentValue($sensor->node_address, 255, 0, 3);
 ```
 
-Traiter `null` comme une mesure absente et conserver la chaîne `"0"`. Le modèle sert à la lecture par clé composée. Ne pas écrire directement dans cette table. Les plugins existants peuvent continuer à interroger `App\Message` pour leurs historiques et statistiques. Voir les [règles de mise à jour](domotique.md#état-courant-et-historique).
+Traiter `null` comme une mesure absente et conserver la chaîne `"0"`. SSMotionSensor conserve son retour historique `-1` pour un état inconnu. Pour récupérer aussi la date, filtrer sur les quatre colonnes de la clé et lire `received_at`. Pour plusieurs widgets, regrouper les lectures comme dans [WidgetData](../app/Dashboards/WidgetData.php).
+
+Réserver `App\Message` aux historiques, statistiques et recherches d’événements passés. Construire les commandes sortantes avec `new MSMessage()` puis `set()` ou `fromScratch()`. Le constructeur avec identifiant reste disponible pour relire un message historique précis. Voir les [règles de mise à jour](domotique.md#état-courant-et-historique).

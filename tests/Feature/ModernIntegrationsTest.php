@@ -6,7 +6,10 @@ use App\Message;
 use App\Mqtt\MSMessage;
 use App\Mqtt\MqttSender;
 use App\Sensor;
+use App\SensorFactory;
+use App\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Mockery;
 use PhpMqtt\Client\ConnectionSettings;
@@ -17,6 +20,7 @@ use Tchoblond59\SSTemp\Models\SSTempConfig;
 use Tchoblond59\SSTemp\Models\SSTempEmail;
 use Tests\Fixtures\RecordingLight;
 use Tests\TestCase;
+use UgoWarembourg\Compteurcycle\Models\CompteurCycle;
 
 class ModernIntegrationsTest extends TestCase
 {
@@ -27,6 +31,32 @@ class ModernIntegrationsTest extends TestCase
         Carbon::setTestNow();
         RecordingLight::$levels = [];
         parent::tearDown();
+    }
+
+    public function testCycleCounterPublishesWithoutReadingHistory(): void
+    {
+        config(['plugins.preview' => false, 'mqtt.topic' => 'test']);
+        $mqtt = $this->mock(MqttClient::class);
+        $mqtt->shouldReceive('connect')->times(5);
+        $mqtt->shouldReceive('disconnect')->times(5);
+        foreach ([201 => '20', 199 => '50', 200 => '2', 208 => '1', 204 => '12'] as $type => $payload) {
+            $mqtt->shouldReceive('publish')->once()->with("test/3/4/2/0/$type", $payload, 0, false);
+        }
+        $owner = User::factory()->create();
+        $board = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
+        $sensor = Sensor::create(['node_address' => 3, 'sensor_address' => 4, 'name' => 'Door', 'classname' => CompteurCycle::class]);
+        DB::table('widgets')->insert(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => 'Door']);
+        $id = DB::table('compteur_cycle_configs')->insertGetId(['sensor_id' => $sensor->id, 'commentaire' => 'Door']);
+        $this->actingAs(User::factory()->create())->post("/widget/commande/$id", ['action' => 208])->assertForbidden();
+        DB::enableQueryLog();
+        $this->actingAs($owner)->post("/widget/infos/$id", [
+            'tempsouv' => 20, 'intervalcycle' => 50, 'nberreur' => 2, 'commentaire' => 'Door',
+        ])->assertRedirect();
+        $this->post("/widget/commande/$id", ['action' => 208])->assertRedirect();
+        SensorFactory::create(CompteurCycle::class, $sensor->id)->sendCycle(12);
+        $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+        DB::disableQueryLog();
+        $this->assertStringNotContainsString('messages', $queries);
     }
 
     public function testTemperatureAlertsKeepThirtyMinuteCooldownAndRenderMail()

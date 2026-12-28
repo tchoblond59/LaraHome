@@ -13,7 +13,6 @@ use App\Sensor;
 use Tchoblond59\SSRelay\Models\SSRelayConfig;
 use App\Mqtt\MSMessage;
 use App\Mqtt\MqttSender;
-use App\Message;
 use App\MSCommand;
 
 class SSRelayController extends Controller
@@ -28,7 +27,7 @@ class SSRelayController extends Controller
         $widget = Widget::findOrFail($request->id);
         $sensor = Sensor::findOrFail($widget->sensor_id);
 
-        $message = new MSMessage($sensor->id);
+        $message = new MSMessage();
         $message->set($sensor->node_address, $sensor->sensor_address, 'V_STATUS',1);
 
         $ssrelay_config = SSRelayConfig::getFromSensor($sensor->id);

@@ -102,7 +102,7 @@ export LH_DUMP="$HOME/Backups/LaraHome/ma-sauvegarde.sql.gz"
 
 Après une erreur d’import, diagnostiquer la cause et repartir sur un volume neuf. Ne pas relancer l’import par-dessus des tables partielles. Les dumps contenant des procédures avec des droits spécifiques peuvent nécessiter une adaptation par l’administrateur.
 
-Après migration ou restauration, vérifier le privilège `TRIGGER` et la présence de `messages_after_insert_state` avec `SHOW TRIGGERS LIKE "messages";`. Contrôler aussi les droits du compte défini par `DEFINER`.
+Après migration ou restauration, vérifier le privilège `TRIGGER` et la présence de `messages_after_insert_state` et `messages_after_insert_battery` avec `SHOW TRIGGERS LIKE "messages";`. Contrôler aussi les droits du compte défini par `DEFINER`.
 
 ## 4. Mettre à jour et démarrer
 

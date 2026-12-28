@@ -43,7 +43,7 @@ class SSRollerShutter extends Sensor
 
     public function open()
     {
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
         $message->set($this->node_address, $this->sensor_address, 'V_UP', 0);
         $message->setMessage(1);
         MqttSender::sendMessage($message);
@@ -51,7 +51,7 @@ class SSRollerShutter extends Sensor
 
     public function close()
     {
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
         $message->set($this->node_address, $this->sensor_address, 'V_DOWN', 0);
         $message->setMessage(1);
         MqttSender::sendMessage($message);
@@ -59,7 +59,7 @@ class SSRollerShutter extends Sensor
 
     public function stop()
     {
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
         $message->set($this->node_address, $this->sensor_address, 'V_STOP', 0);
         $message->setMessage(1);
         MqttSender::sendMessage($message);
@@ -67,7 +67,7 @@ class SSRollerShutter extends Sensor
 
     public function calibrate()
     {
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
         $message->set($this->node_address, 2, 'V_STATUS',1);
         $message->setMessage(1);
         MqttSender::sendMessage($message);
@@ -75,7 +75,7 @@ class SSRollerShutter extends Sensor
 
     public function endStop()
     {
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
         $message->set($this->node_address, 4, 'V_STATUS',1);
         $message->setMessage(1);
         MqttSender::sendMessage($message);
@@ -83,7 +83,7 @@ class SSRollerShutter extends Sensor
 
     public function setValue($value)
     {
-        $message = new MSMessage($this->id);
+        $message = new MSMessage();
         $message->set($this->node_address, $this->sensor_address, 'V_PERCENTAGE', 0);
         $message->setMessage($value);
         MqttSender::sendMessage($message);

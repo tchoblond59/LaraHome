@@ -49,7 +49,7 @@ final class WidgetData
             ->whereIn('sensor_id', $ids('counter'))->get()->keyBy('sensor_id');
 
         $nodes = $groups->toBase()->only(array_keys(self::READING_TYPES))->collapse()->pluck('sensor.node_address')->unique();
-        $states = $nodes->isEmpty() ? collect() : SensorState::whereIn('node_address', $nodes)
+        $states = $nodes->isEmpty() ? collect() : SensorState::where('command', 1)->whereIn('node_address', $nodes)
             ->whereIn('type', array_values(self::READING_TYPES))->get()
             ->keyBy(fn (SensorState $state) => SensorState::lookupKey($state->node_address, $state->sensor_address, $state->type));
 
