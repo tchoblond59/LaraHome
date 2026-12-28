@@ -24,3 +24,6 @@ npm-debug.log
 /ansible/.roles/
 
 /ansible/inventory.ini
+
+/resources/js/plugins.generated.ts
+/resources/css/plugins.generated.css

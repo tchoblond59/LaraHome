@@ -77,13 +77,15 @@ flowchart LR
 
 En mode connecté, un seul service `larahome-mqtt` reçoit les mesures. Il remplace M2L et son API HTTP. Reverb assure le temps réel avec le client Laravel Echo dans Vue. Voir le [guide MQTT](docs/domotique.md) et le [déploiement](docs/deploiement.md).
 
-Les sept plugins sont des paquets Composer indépendants en version 1.1 qui utilisent [larahome/contracts 0.2](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.2.0). Le [guide des plugins](docs/plugins.md) détaille les dépôts, les identifiants stables, la migration et les contrats. [SSRelay](https://github.com/tchoblond59/SSRelay) sert d’exemple pour les commandes et [CompteurCycle](docs/compteur-cycle.md) pour le suivi des cycles.
+Les sept plugins sont des paquets Composer indépendants en version 2.0 qui embarquent leurs widgets Vue et leurs pages Inertia. Ils utilisent [larahome/contracts 0.3](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.3.0). Le [guide des plugins](docs/plugins.md) détaille les dépôts, les identifiants stables, la migration et les contrats. [SSRelay](https://github.com/tchoblond59/SSRelay) sert d’exemple pour les commandes et [CompteurCycle](docs/compteur-cycle.md) pour le suivi des cycles.
+
+Les composants se déclarent dans chaque paquet via `extra.larahome.frontend`. Le [SDK Vue](docs/plugins.md#sdk-vue) expose les états, les actions et les mises en page. Installer les paquets avec Composer avant de lancer Vite.
 
 ## Vérifier une modification
 
 ```bash
-bash tools/migration/php85 vendor/bin/phpunit --do-not-record-test-run-history
 npm run build
+bash tools/migration/php85 vendor/bin/phpunit --do-not-record-test-run-history
 npx playwright install chromium --only-shell
 npm run test:browser
 ```

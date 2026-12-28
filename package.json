@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node tools/plugin-frontend.mjs",
+    "pretypecheck": "node tools/plugin-frontend.mjs",
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
     "build": "npm run typecheck && vite build",

@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci && npm run build
+      - run: node tools/check-plugin-build.mjs
       - run: vendor/bin/phpunit
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser/home.mjs

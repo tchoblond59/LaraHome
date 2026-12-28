@@ -52,6 +52,8 @@ class DeviceRegistryTest extends TestCase
         config(['plugins.preview' => true]);
         $this->actingAs($user)->withoutVite()->get("/dashboard/show/$id")
             ->assertOk()->assertViewHas('page', fn ($page) => $page['component'] === 'Dashboard'
+                && $page['props']['widgets'][0]['plugin'] === 'tchoblond59/ssrelay'
+                && $page['props']['widgets'][0]['stateKey'] === 'on'
                 && $page['props']['widgets'][0]['component'] === 'switch'
                 && array_column($page['props']['widgets'][0]['actions'], 'id') === ['on', 'off']
                 && $page['props']['widgets'][0]['kind'] === 'relay'

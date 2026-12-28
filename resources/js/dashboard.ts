@@ -4,18 +4,19 @@ export type Named = { id: number; name: string }
 export type Scene = Named & { scenarioId: number; enabled: boolean }
 export type Widget = Named & Layout & {
   sensorId: number
-  kind: 'light' | 'shutter' | 'counter' | 'relay' | 'temperature' | 'motion' | 'meter' | 'unknown'
+  kind: string
+  plugin?: string
+  state: Record<string, unknown>
+  stateKey?: string
   value: number | null
-  mode?: string
-  humidity?: number | null
   component?: string
   label?: string
   actions?: { id: string; name: string }[]
   settings?: string
   description?: string
 }
-export type Change = { action: string; value?: number; mode?: string }
-export type Effect = { kind: string; sensor: number | null; value?: number; mode?: string }
+export type Change = { action: string; [key: string]: unknown }
+export type Effect = { kind: string; sensor: number | null; value?: number; [key: string]: unknown }
 
 export type Layout = {
   id: number

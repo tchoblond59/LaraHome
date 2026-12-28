@@ -41,7 +41,7 @@ try {
     ...data.props, board: { id: 1, name: 'Maison' }, preview: true,
     scenes: [], scenarios: [], sensors: [],
     widgets: [1, 2, 3].map(id => ({
-      id, sensorId: id, name: 'Lampe ' + id, kind: 'light', component: 'dimmer', mode: 'auto', value: 50,
+      id, sensorId: id, name: 'Lampe ' + id, kind: 'light', plugin: 'tchoblond59/laralight', component: 'dimmer', state: { mode: 'auto' }, value: 50,
       actions: [{ id: 'level', name: 'Luminosité' }, { id: 'mode', name: 'Mode' }],
       width: 1, height: 1, icon: null, color: null,
     })),
@@ -89,18 +89,18 @@ try {
   await page.getByRole('combobox', { name: 'Mode' }).first().selectOption('manual')
   await modeResponse
   assert.deepEqual(commands.pop(), { action: 'mode', mode: 'manual' })
-  data.props.widgets = [{ ...data.props.widgets[0], kind: 'shutter', component: 'shutter', name: 'Salon',
+  data.props.widgets = [{ ...data.props.widgets[0], kind: 'shutter', plugin: 'tchoblond59/ssrollershutter', component: 'shutter', name: 'Salon',
     actions: [{ id: 'stop', name: 'Arrêter' }, { id: 'position', name: 'Fermeture' }] }]
   await page.reload()
   assert(await page.getByRole('button', { name: 'Ouvrir Salon' }).isDisabled())
   await page.getByRole('button', { name: 'Stop Salon' }).click()
-  await page.getByText('Salon · Arrêt simulé').waitFor({ timeout: 5000 })
+  await page.getByText('Salon · Commande simulée').waitFor({ timeout: 5000 })
   assert.deepEqual(commands.pop(), { action: 'stop' })
   await page.getByRole('slider', { name: 'Fermeture Salon' }).press('End')
   await page.getByText('Salon · Commande simulée').waitFor({ timeout: 5000 })
   assert.deepEqual(commands.pop(), { action: 'position', value: 100 })
   data.props.widgets = [
-    { ...data.props.widgets[0], name: 'Prise', component: 'switch', kind: 'relay', label: 'Relais', value: 0, actions: [{ id: 'on', name: 'Allumer' }] },
+    { ...data.props.widgets[0], name: 'Prise', plugin: 'tchoblond59/ssrelay', component: 'switch', kind: 'relay', label: 'Relais', value: 0, actions: [{ id: 'on', name: 'Allumer' }] },
   ]
   let command
   await page.route('**/dashboard/1/widget/1/action', route => {
@@ -115,8 +115,8 @@ try {
   assert.equal(await relay.getAttribute('aria-checked'), 'true')
   assert(await relay.isDisabled())
   data.props.widgets = [
-    { ...data.props.widgets[0], name: 'Sonde', kind: 'temperature', label: 'Température', component: 'thermometer', value: -2.5, humidity: 0, actions: [] },
-    { ...data.props.widgets[0], id: 2, sensorId: 2, name: 'Entrée', kind: 'motion', label: 'Présence', component: 'presence', value: 0, actions: [] },
+    { ...data.props.widgets[0], name: 'Sonde', kind: 'temperature', label: 'Température', plugin: 'tchoblond59/sstemp', component: 'thermometer', value: -2.5, state: { humidity: 0 }, actions: [] },
+    { ...data.props.widgets[0], id: 2, sensorId: 2, name: 'Entrée', kind: 'motion', label: 'Présence', plugin: 'tchoblond59/ssmotionsensor', component: 'presence', value: 0, actions: [] },
   ]
   await page.reload()
   for (const text of ['-2,5 °C', 'Humidité 0 %', 'Aucune']) {
@@ -128,13 +128,17 @@ try {
   await page.reload()
   await page.getByText('Inconnue', { exact: true }).waitFor({ timeout: 5000 })
   data.props.widgets = [
-    { ...data.props.widgets[0], kind: 'meter', component: 'energy', label: 'Énergie du mois', value: 3.5 },
-    { ...data.props.widgets[1], kind: 'counter', component: 'cycles', label: 'Compteur de cycles', value: 42, description: 'Ouverte' },
+    { ...data.props.widgets[0], kind: 'meter', plugin: 'tchoblond59/sscompteur', component: 'energy', label: 'Énergie du mois', value: 3.5 },
+    { ...data.props.widgets[1], kind: 'counter', plugin: 'tchoblond59/compteurcycle', component: 'cycles', label: 'Compteur de cycles', value: 42, description: 'Ouverte' },
   ]
   await page.reload()
   await page.getByText('3,5 kWh', { exact: true }).waitFor({ timeout: 5000 })
   await page.getByText('Ouverte', { exact: true }).waitFor({ timeout: 5000 })
-  data.component = 'DeviceSettings'
+  data.props.widgets[0].plugin = 'example/uninstalled'
+  await page.reload()
+  await page.getByText('Widget indisponible', { exact: true }).waitFor({ timeout: 5000 })
+  await page.getByText('Ouverte', { exact: true }).waitFor({ timeout: 5000 })
+  data.component = 'tchoblond59/compteurcycle::Settings'
   data.props = { errors: {}, userName: 'Camille', csrf: 'test', widget: { id: 2, name: 'Porte', dashboard_id: 1 },
     kind: 'counter', preview: true, config: null }
   await page.reload()
@@ -151,7 +155,11 @@ try {
     ['Messages', { messages: { data: [], current_page: 1 }, filters: {}, tab_commands: [], tab_types: [] }],
     ['Plugins', { plugins: [] }],
     ['Spotify', { preview: true }],
-    ['DeviceSettings', { widget: { id: 1, name: 'Cuisine', dashboard_id: 1 }, kind: 'light', periods: [] }],
+    ...['ssrelay', 'sscompteur', 'sstemp', 'ssmotionsensor', 'ssrollershutter'].map(name => [
+      'tchoblond59/' + name + '::Settings',
+      { widget: { id: 1, name: 'Test', dashboard_id: 1, sensor_id: 3 }, history: [], preview: true },
+    ]),
+    ['tchoblond59/laralight::Settings', { widget: { id: 1, name: 'Cuisine', dashboard_id: 1 }, kind: 'light', periods: [] }],
     ['Error', { code: 404 }],
   ]) {
     data.component = component

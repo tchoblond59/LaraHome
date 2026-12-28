@@ -6,7 +6,7 @@ defineProps<{ plugins: { id: number; composer_name: string; name: string; descri
 </script>
 <template>
   <Workspace title="Plugins">
-    <p>Installer les paquets avec Composer sur le serveur, puis activer les plugins ici.</p>
+    <p>Installer les paquets avec Composer puis compiler leur interface avec npm run build avant de les activer ici.</p>
     <button class="mt-4" @click="router.post('/plugins/discover')">Détecter les plugins installés</button>
     <article v-for="p in plugins" :key="p.id" class="entry">
       <div><h2>{{ p.name }}</h2><small>{{ p.composer_name }}</small>{{ p.description }}</div>

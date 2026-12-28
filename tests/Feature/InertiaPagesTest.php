@@ -98,7 +98,7 @@ class InertiaPagesTest extends TestCase
                 'motion' => \Tchoblond59\SSMotionSensor\SSMotionSensorPlugin::TYPE,
             }]);
             $id = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => $kind]);
-            $this->page('/'.$url.'/'.($kind === 'temperature' ? $sensor->id : $id), 'DeviceSettings');
+            $this->page('/'.$url.'/'.($kind === 'temperature' ? $sensor->id : $id), explode(':', $sensor->device_type)[0].'::Settings');
         }
         $this->post('/SSRollerShutter/calibrate/'.$sensor->id)->assertForbidden();
         $this->actingAs(User::factory()->create());

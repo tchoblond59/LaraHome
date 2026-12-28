@@ -11,7 +11,7 @@
     "require": {
         "inertiajs/inertia-laravel": "^3.0",
         "jwilsson/spotify-web-api-php": "^7.0",
-        "larahome/contracts": "^0.2",
+        "larahome/contracts": "^0.3",
         "laravel/framework": "^13.0",
         "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
@@ -22,13 +22,13 @@
         "predis/predis": "^3.0",
         "spatie/eloquent-sortable": "^5.0",
         "spatie/laravel-permission": "^8.0",
-        "tchoblond59/compteurcycle": "^1.1",
-        "tchoblond59/laralight": "^1.1",
-        "tchoblond59/sscompteur": "^1.1",
-        "tchoblond59/ssmotionsensor": "^1.1",
-        "tchoblond59/ssrelay": "^1.1",
-        "tchoblond59/ssrollershutter": "^1.1",
-        "tchoblond59/sstemp": "^1.1"
+        "tchoblond59/compteurcycle": "^2.0",
+        "tchoblond59/laralight": "^2.0",
+        "tchoblond59/sscompteur": "^2.0",
+        "tchoblond59/ssmotionsensor": "^2.0",
+        "tchoblond59/ssrelay": "^2.0",
+        "tchoblond59/ssrollershutter": "^2.0",
+        "tchoblond59/sstemp": "^2.0"
     },
     "require-dev": {
         "fruitcake/laravel-debugbar": "^4.0",

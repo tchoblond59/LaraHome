@@ -62,10 +62,10 @@ function saveLayout() {
 }
 const groups = computed(() => [
   { id: 'all', label: 'Tout', count: items.value.length },
-  ...Object.entries({ light: 'Éclairages', shutter: 'Volets', counter: 'Portes', ...Object.fromEntries(items.value.filter(w => w.label).map(w => [w.kind, w.label!])), meter: 'Énergie', unknown: 'Autres' })
-    .map(([id, label]) => ({ id, label, count: items.value.filter(w => w.kind === id).length })).filter(g => g.count),
+  ...Object.entries(Object.fromEntries(items.value.map(w => [w.plugin + ':' + w.kind, w.label ?? 'Autres'])))
+    .map(([id, label]) => ({ id, label, count: items.value.filter(w => w.plugin + ':' + w.kind === id).length })).filter(g => g.count),
 ])
-const visible = computed(() => filter.value === 'all' ? items.value : items.value.filter(w => w.kind === filter.value))
+const visible = computed(() => filter.value === 'all' ? items.value : items.value.filter(w => w.plugin + ':' + w.kind === filter.value))
 const available = computed(() => props.scenarios.filter(s => !props.scenes.some(row => row.scenarioId === s.id)))
 watch(groups, list => { if (!list.some(g => g.id === filter.value)) filter.value = 'all' })
 function reset() {
@@ -78,7 +78,10 @@ function simulate(effects: Effect[]) {
   for (const { kind, sensor, ...patch } of effects) {
     for (const w of props.widgets) {
       if (w.kind === kind && (sensor === null || sensor === w.sensorId)) {
-        overrides.value[w.sensorId] = { ...overrides.value[w.sensorId], ...patch }
+        const previous = overrides.value[w.sensorId]
+        const state: Widget['state'] = { ...w.state, ...previous?.state, ...patch }
+        if (w.stateKey && 'value' in patch) state[w.stateKey] = patch.value
+        overrides.value[w.sensorId] = { ...previous, ...('value' in patch ? { value: patch.value } : {}), state }
       }
     }
   }
@@ -99,7 +102,7 @@ async function send(path: string, change: Change | null, item?: Widget) {
     if (result.status === 'simulated') {
       simulate(result.effects)
       if (item && change) {
-        message.value = item.name + ' · ' + (change.action === 'stop' ? 'Arrêt simulé' : 'Commande simulée')
+        message.value = item.name + ' · Commande simulée'
       } else {
         message.value = result.skipped ? 'Simulation partielle · Actions ignorées : ' + result.skipped : 'Scénario simulé'
       }
@@ -183,7 +186,7 @@ function addWidget() {
       <button v-for="g in groups" :key="g.id" class="tool" :class="filter === g.id ? 'bg-teal-900 text-white' : 'bg-white'" :aria-pressed="filter === g.id" @click="filter = g.id">{{ g.label }} <span class="opacity-75">{{ g.count }}</span></button>
     </div>
     <WidgetGrid v-slot="{ widget: w }" :items="visible" :editing="editing" :inert="layout.processing" @apply="draft = $event; dirty = true">
-      <DeviceCard :key="w.id" :item="w" :editing="editing" :busy="editing || busy.includes('device' + w.sensorId) || busy.includes('scene')" @change="send('widget/' + w.id + '/action', $event, w)" @remove="remove(w, 'widget')"/>
+      <DeviceCard :preview="preview" :key="w.id" :item="w" :editing="editing" :busy="editing || busy.includes('device' + w.sensorId) || busy.includes('scene')" @change="send('widget/' + w.id + '/action', $event, w)" @remove="remove(w, 'widget')"/>
     </WidgetGrid>
     <p v-if="!items.length">Utilise « Modifier » pour ajouter ton premier widget.</p>
     <div role="status" class="fixed inset-x-4 bottom-5 mx-auto w-fit max-w-[90vw]">

@@ -144,7 +144,7 @@ class SensorStateTest extends TestCase
         DB::disableQueryLog();
         $this->assertSame([20.5, 1.0, 0.0], $values);
         $this->assertSame(['thermometer', 'switch', 'presence'], $cards->pluck('component')->all());
-        $this->assertSame(0.0, $cards[0]['humidity']);
+        $this->assertSame(0.0, $cards[0]['state']['humidity']);
         $this->assertSame([], $cards[0]['actions']);
         $this->assertSame([], $cards[2]['actions']);
         $this->assertSame(1, substr_count($queries, 'sensor_states'));

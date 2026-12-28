@@ -14,6 +14,13 @@
     chdir: "{{ ansistrano_release_path }}"
   changed_when: false
 
+- name: Check plugin chunks and dynamic imports as the application account
+  ansible.builtin.command:
+    argv: [/sbin/runuser, -u, "{{ site_user }}", --, /usr/bin/python3, "-"]
+    chdir: "{{ ansistrano_release_path }}"
+    stdin: "{{ lookup('file', playbook_dir + '/files/check_frontend.py') }}"
+  changed_when: false
+
 - name: Allow the application account to create the private environment
   ansible.builtin.file:
     path: "{{ ansistrano_release_path }}"

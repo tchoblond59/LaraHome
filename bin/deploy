@@ -25,10 +25,11 @@ mkdir "$work/source"
 git archive "$revision" | tar -xf - -C "$work/source"
 (
   cd "$work/source"
-  npm ci --no-audit --no-fund
-  npm run build
   MIGRATION_NETWORK=bridge bash tools/migration/php85 /tmp/composer.phar install \
     --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader --no-progress
+  npm ci --no-audit --no-fund
+  npm run build
+  node tools/check-plugin-build.mjs
   bash tools/migration/php85 artisan package:discover
   bash tools/migration/php85 artisan --version
   test -s public/build/manifest.json

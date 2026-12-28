@@ -7,8 +7,8 @@
 1. [routes/web.php](../routes/web.php) déclare les routes Laravel. Le middleware Inertia est dans le groupe web de [Kernel.php](../app/Http/Kernel.php).
 2. [HomeController](../app/Http/Controllers/HomeController.php) sélectionne les tableaux du compte courant. [DashboardController](../app/Http/Controllers/DashboardController.php) charge un tableau après vérification par [DashboardPolicy](../app/Policies/DashboardPolicy.php).
 3. [WidgetData](../app/Dashboards/WidgetData.php) transforme les équipements en valeurs simples. Le serveur ne sérialise pas les modèles de configuration complets.
-4. La vue racine [app.blade.php](../resources/views/app.blade.php) charge [main.ts](../resources/js/main.ts). Vite résout les pages de `resources/js/Pages` avec `import.meta.glob`.
-5. [Dashboard.vue](../resources/js/Pages/Dashboard.vue) gère les filtres, les formulaires et les commandes. [WidgetGrid.vue](../resources/js/Components/WidgetGrid.vue) organise les cartes. [DeviceCard.vue](../resources/js/Components/DeviceCard.vue) affiche une carte et émet les intentions de l’utilisateur.
+4. La vue racine [app.blade.php](../resources/views/app.blade.php) charge [main.ts](../resources/js/main.ts). Vite résout les pages de `resources/js/Pages` avec `import.meta.glob`. Les pages qualifiées par paquet passent par le [registre Vue](../resources/js/plugins.ts).
+5. [Dashboard.vue](../resources/js/Pages/Dashboard.vue) gère les filtres, les formulaires et les commandes. [WidgetGrid.vue](../resources/js/Components/WidgetGrid.vue) organise les cartes. [DeviceCard.vue](../resources/js/Components/DeviceCard.vue) fournit le contexte du [SDK](plugins.md#sdk-vue) et charge le composant du paquet dans le cadre partagé.
 
 L’accueil et les tableaux utilisent Vue 3, Inertia 3 et TypeScript. Le CSS de [resources/css/app.css](../resources/css/app.css) charge Tailwind 4 et déclare les dossiers de composants à analyser. Vite compile l’ensemble de l’interface. Les formulaires utilisent le composant Form d’Inertia et les erreurs Laravel. Les recherches Spotify renvoient du JSON. Aucun fragment HTML distant n’est injecté.
 
@@ -23,11 +23,11 @@ L’accueil et les tableaux utilisent Vue 3, Inertia 3 et TypeScript. Le CSS de 
 | Automation | Commandes, scénarios, étapes ordonnées, raccourcis et cron |
 | Messages | Historique paginé, filtres par capteur, commande, type et période |
 | Plugins | Détection locale, activation et export |
-| DeviceSettings | Réglages des sept familles de capteurs et historiques disponibles |
+| fournisseur/paquet::Settings | Réglages des sept familles de capteurs et historiques disponibles |
 | Spotify | Autorisation, choix d’appareil, recherche et création de commandes |
 | Error | Erreurs HTTP 403 et 404 |
 
-Les anciennes URL de consultation des plugins sont déclarées dans [web.php](../routes/web.php). [DeviceSettingsController](../app/Http/Controllers/DeviceSettingsController.php) vérifie l’accès au tableau. La plupart des URL attendent un identifiant de widget. SSTemp attend celui du capteur et CompteurCycle celui de la configuration. Les actions de calibrage et de fin de course utilisent désormais POST. Les actions physiques sont désactivées dans l’aperçu. Les formulaires de gestion peuvent modifier la base locale.
+Chaque paquet déclare ses routes et son contrôleur de réglages. Le dashboard reçoit une URL générée à partir de la route nommée du plugin et de l’identifiant du widget. Les anciennes URL de SSTemp et CompteurCycle acceptent encore respectivement un identifiant de capteur ou de configuration. Les permissions restent contrôlées côté serveur. Les formulaires de gestion peuvent modifier la base locale.
 
 ## Routes HTTP
 
@@ -76,7 +76,8 @@ Exemple de carte à la sortie du serveur, avant éventuelle simulation.
 ```json
 {
   "id": 18, "name": "Bureau", "sensorId": 7, "kind": "light",
-  "value": 40, "mode": "manual", "settings": "/LaraLight/widget/18",
+  "plugin": "tchoblond59/laralight", "component": "dimmer", "stateKey": "level",
+  "state": { "level": 40, "mode": "manual" }, "value": 40, "settings": "/LaraLight/widget/18",
   "width": 2, "height": 1, "icon": "sun", "color": "#e3a008"
 }
 ```
@@ -91,13 +92,15 @@ Les champs `description` et `settings` dépendent du type. Une valeur inconnue p
 | shutter | `position` | `value` de 0 à 100, en pourcentage de fermeture |
 | relay | `on`, `off` | Aucun |
 
-Les autres types sont consultatifs sur le dashboard. Les commandes de l’aperçu renvoient `simulated` et les commandes connectées `sent`. Le client garde les valeurs simulées par ID de capteur pour actualiser plusieurs représentations du même appareil. La simulation ne survit pas à un rechargement complet. [Echo](temps-reel.md) reçoit les changements du tableau sur un canal privé. En mode connecté, il relit les widgets après une commande et propose une actualisation manuelle.
+CompteurCycle expose ses commandes dans la page de réglages. Les commandes de l’aperçu renvoient `simulated` et les commandes connectées `sent`. Le client garde les valeurs simulées par ID de capteur pour actualiser plusieurs représentations du même appareil. La simulation ne survit pas à un rechargement complet. [Echo](temps-reel.md) reçoit les changements du tableau sur un canal privé. En mode connecté, il relit les widgets après une commande et propose une actualisation manuelle.
 
 ## Compilation et vérification
 
 ```bash
+MIGRATION_NETWORK=bridge bash tools/migration/php85 /tmp/composer.phar install --no-interaction
 npm ci
 npm run build
+node tools/check-plugin-build.mjs
 npx playwright install chromium --only-shell
 npm run test:browser
 bash tools/migration/php85 vendor/bin/phpunit --do-not-record-test-run-history

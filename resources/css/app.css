@@ -1,4 +1,5 @@
 @import "tailwindcss" source(none);
+@import "./plugins.generated.css";
 @source "../js/Pages";
 @source "../js/Components";
 @theme {

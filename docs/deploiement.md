@@ -77,3 +77,9 @@ bin/deploy rollback
 Le retour arrière utilise le dossier associé à la version active. Il restaure le lien de release, le vhost, les services dédiés et la planification. Après un échec pendant la bascule, Ansible tente cette restauration automatiquement tant que la connexion est disponible. La base et les données partagées restent en place. **Aucune migration inverse ni réimport SQL automatique.** En cas de schéma incompatible, suspendre les écritures et décider d’une restauration après examen des données reçues depuis le dump.
 
 En cas de coupure SSH, inspecter `current`, la configuration Nginx, le cron, les journaux systemd et le dossier de sauvegarde avant toute reprise. Ne retirer le verrou `/run/lock/larahome-deploy` qu’après avoir vérifié qu’aucun déploiement n’est encore actif. Les anciennes versions et les sauvegardes ne sont pas purgées automatiquement. Surveiller le disque et conserver les couples version/sauvegarde nécessaires.
+
+## Frontends des plugins 2.0
+
+Le script `bin/deploy` installe d’abord les dépendances Composer verrouillées dans l’export Git vierge. Ensuite, il installe les dépendances npm et compile les composants Vue de ces mêmes paquets. Le contrôle `tools/check-plugin-build.mjs` bloque la création de l’archive si les modules attendus manquent. Avant la maintenance, Ansible vérifie les imports, les fichiers et les dépendances du manifeste Vite dans la release extraite.
+
+Publier les paquets PHP et les assets ensemble. Un ancien navigateur peut nécessiter un rechargement complet après la bascule. Depuis les plugins 1.1, cette évolution ne modifie pas le schéma SQL. Le retour à la release précédente doit aussi restaurer son répertoire `public/build`. Node et npm ne sont nécessaires que sur le poste de construction.

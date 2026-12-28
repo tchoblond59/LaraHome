@@ -68,23 +68,15 @@ final class WidgetData
         $enabled = ! in_array(explode(':', $type)[0], $disabled, true);
         $settings = $this->devices->settingsRoute($type);
         $values = $state?->state ?? [];
-        $value = match ($definition->component) {
-            'energy' => $values['kwh'] ?? null,
-            'cycles' => $values['cycles'] ?? null,
-            'dimmer' => $values['level'] ?? null,
-            'shutter' => $values['position'] ?? null,
-            'switch' => $values['on'] ?? null,
-            'presence' => $values['detected'] ?? null,
-            'thermometer' => $values['temperature'] ?? null,
-            default => null,
-        };
+        $value = $values[$definition->stateKey ?? 'value'] ?? null;
 
         return [
+            'plugin' => explode(':', $type)[0],
+            'state' => $values,
+            'stateKey' => $definition->stateKey,
             'component' => $definition->component,
             'label' => $definition->name,
             'value' => is_bool($value) ? (int) $value : $value,
-            'mode' => $values['mode'] ?? null,
-            'humidity' => $values['humidity'] ?? null,
             'description' => $values['description'] ?? $state?->lastSeen?->format('d/m/Y H:i'),
             'actions' => $enabled ? array_values(array_map(fn ($action) => $action->definition(), DeviceActions::forDevice($device))) : [],
             'settings' => $enabled && $widget->id && $settings && Route::has($settings) ? route($settings, ['id' => $widget->id], false) : null,
