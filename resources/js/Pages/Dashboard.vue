@@ -9,7 +9,7 @@ import DeviceCard from '../Components/DeviceCard.vue'
 import type { Change, Effect, Layout, Named, Scene, Widget } from '../dashboard'
 
 const props = defineProps<{
-  reverbKey?: string | null; board: Named; userName: string; csrf: string; preview: boolean
+  accountId?: number; reverbKey?: string | null; board: Named; userName: string; csrf: string; preview: boolean
   widgets: Widget[]; scenes: Scene[]; sensors: Named[]; scenarios: Named[]
 }>()
 const editing = ref(false)
@@ -86,17 +86,34 @@ function simulate(effects: Effect[]) {
     }
   }
 }
-const { status, socketId } = useDashboardRealtime(props, editing, simulate)
+const { status, syncing, resume, wake, socketId } = useDashboardRealtime(props, editing, simulate)
 async function send(path: string, change: Change | null, item?: Widget) {
   const key = item ? 'device' + item.sensorId : 'scene'
   if (busy.value.includes(key)) return
   busy.value.push(key)
   message.value = ''
+  const controller = new AbortController()
+  let timeout: ReturnType<typeof setTimeout> | undefined
   try {
+    if (!await resume()) {
+      message.value = 'Connexion indisponible. Commande non envoyée.'
+      return
+    }
+    if (item && !props.widgets.some(w => w.id === item.id && w.sensorId === item.sensorId
+      && w.actions?.some(action => action.id === change?.action))) {
+      message.value = 'Action indisponible sur cet équipement.'
+      return
+    }
+    timeout = setTimeout(() => controller.abort(), 15000)
     const response = await fetch('/dashboard/' + props.board.id + '/' + path, {
-      method: 'POST', headers: { 'X-Socket-ID': socketId(), 'X-CSRF-TOKEN': props.csrf, Accept: 'application/json', 'Content-Type': 'application/json' },
+      signal: controller.signal, method: 'POST', headers: { 'X-Socket-ID': socketId(), 'X-CSRF-TOKEN': props.csrf, Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(change ?? {}),
     })
+    if (response.status === 401 || response.status === 419) {
+      message.value = 'Session à actualiser. Commande non envoyée.'
+      wake()
+      return
+    }
     if (!response.ok) throw new Error()
     const result = await response.json()
     if (result.status === 'simulated') {
@@ -111,8 +128,10 @@ async function send(path: string, change: Change | null, item?: Widget) {
       router.reload({ only: ['widgets'] })
     }
   } catch {
-    message.value = 'Commande impossible. Actualise le tableau et réessaie.'
+    message.value = 'Commande non confirmée. Vérifie l’état avant de réessayer.'
+    wake()
   } finally {
+    clearTimeout(timeout)
     busy.value = busy.value.filter(k => k !== key)
   }
 }
@@ -133,7 +152,7 @@ function addWidget() {
     <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-4xl font-extrabold tracking-tight wrap-anywhere">{{ board.name }}</h1>
-        <p v-if="status" role="status" class="text-sm font-bold">{{ status }}</p>
+        <p v-if="syncing || status" role="status" class="text-sm font-bold">{{ syncing ? 'Synchronisation…' : status }}</p>
         <p v-if="preview" class="mt-2 text-sm text-stone-600">Aperçu local · Commandes simulées, sans envoi aux appareils.</p>
       </div>
       <div v-if="!editing" class="flex gap-2">

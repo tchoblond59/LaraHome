@@ -81,14 +81,46 @@ try {
     commands.push(input)
     return route.fulfill({ json: { status: 'simulated', effects: [] } })
   })
+  // The first interaction after a mobile restore must use the renewed session.
+  let resumes = 0
+  const resumeRoute = async route => {
+    const headers = route.request().headers()
+    if (headers['x-inertia'] !== 'true') return route.fallback()
+    resumes++
+    assert(headers['x-inertia-partial-data'].includes('csrf'))
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await route.fulfill({ json: { ...data, props: { ...data.props, csrf: 'renewed' } }, headers: { 'X-Inertia': 'true' } })
+  }
+  await page.route('http://localhost/', resumeRoute)
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  const firstCommand = page.waitForRequest('**/widget/1/action', { timeout: 5000 })
   const brightness = page.getByRole('slider', { name: 'Luminosité Lampe 1' })
   await brightness.press('ArrowRight')
   await page.getByText('Lampe 1 · Commande simulée').waitFor({ timeout: 5000 })
+  assert.equal((await firstCommand).headers()['x-csrf-token'], 'renewed')
+  assert.equal(resumes, 1)
+
   assert.deepEqual(commands.pop(), { action: 'level', value: 51 })
   const modeResponse = page.waitForResponse('**/widget/1/action', { timeout: 5000 })
   await page.getByRole('combobox', { name: 'Mode' }).first().selectOption('manual')
   await modeResponse
   assert.deepEqual(commands.pop(), { action: 'mode', mode: 'manual' })
+  let rejected = 0
+  await page.route('**/dashboard/1/widget/1/action', route => {
+    rejected++
+    return route.fulfill({ status: 419, json: {} })
+  }, { times: 1 })
+  const renewed = page.waitForResponse(response => response.headers()['x-inertia'] === 'true', { timeout: 5000 })
+  await brightness.press('ArrowRight')
+  await renewed
+  await page.getByText('Session à actualiser. Commande non envoyée.').waitFor({ timeout: 5000 })
+  assert.equal(rejected, 1)
+  assert.equal(commands.length, 0)
+  assert.equal(resumes, 2)
+  await page.unroute('http://localhost/', resumeRoute)
   data.props.widgets = [{ ...data.props.widgets[0], kind: 'shutter', plugin: 'tchoblond59/ssrollershutter', component: 'shutter', name: 'Salon',
     actions: [{ id: 'stop', name: 'Arrêter' }, { id: 'position', name: 'Fermeture' }] }]
   await page.reload()
