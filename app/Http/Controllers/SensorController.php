@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Devices\DeviceRegistry;
 use App\MSCommand;
 use App\ScheduledMSCommands;
-use App\SensorFactory;
+use App\Plugins\PluginManager;
 use App\Widget;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,10 +18,10 @@ class SensorController extends Controller
     {
         $this->middleware('auth')->except(['triggerShortcut']);
     }
-    public function create()
+    public function create(PluginManager $manager)
     {
         $this->authorize('create', Sensor::class);
-        $plugins = Sensor::getSensorsName();
+        $plugins = $manager->deviceOptions();
         return Inertia::render('Management', ['section' => 'sensors', 'action' => 'add', 'plugins' => $plugins]);
     }
 
@@ -31,16 +31,17 @@ class SensorController extends Controller
         $validated = $this->validate($request, ['name' => 'required',
             'node_address' => 'required',
             'sensor_address' => 'required',
-            'classname' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($devices) {
+            'device_type' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($devices) {
                 if (!$devices->supports($value) || ! \App\Plugin::isEnabled(explode(':', $devices->type($value))[0])) {
                     $fail('Unknown sensor plugin.');
                 }
             }],
         ]);
-        if ($devices->widget($validated['classname'])) {
-            $validated['classname'] = $devices->type($validated['classname']);
-        }
-        Sensor::create($validated);
+        DB::transaction(function () use ($validated, $devices) {
+            $sensor = Sensor::create($validated);
+            $devices->lifecycle($sensor)?->deviceCreated($sensor->device_type, (string) $sensor->id);
+        });
+
         return redirect()->back();
     }
 
@@ -85,23 +86,19 @@ class SensorController extends Controller
         return redirect()->back();
     }
 
-    public function delete($id)
+    public function delete($id, DeviceRegistry $devices)
     {
-        $sensor = Sensor::findOrFail($id);
-        $this->authorize('delete', $sensor);
-        $plugin = SensorFactory::create($sensor->classname, $sensor->id);
-        $ms_commands = MSCommand::where('sensor_id', '=', $id)->get();
-        foreach ($ms_commands as $command)
-        {
-            //$command->scheduledMSCommands->delete();
-            DB::table('scheduled_mscommands')->where('mscommands_id', '=', $command->id)->delete();//Okay this is shit but... It works
-        }
-        DB::table('mscommands')->where('sensor_id', '=', $id)->delete();
-        Widget::where('sensor_id', '=', $id)->delete();
-        $plugin->onDelete();
-        $sensor->destroy($sensor->id);
-        return redirect()->back();
+        DB::transaction(function () use ($id, $devices) {
+            $sensor = Sensor::lockForUpdate()->findOrFail($id);
+            $this->authorize('delete', $sensor);
+            $devices->lifecycle($sensor)?->deviceDeleting($sensor->device_type, (string) $sensor->id);
+            DB::table('scheduled_mscommands')->whereIn('mscommands_id',
+                MSCommand::where('sensor_id', $id)->select('id'))->delete();
+            MSCommand::where('sensor_id', $id)->delete();
+            Widget::where('sensor_id', $id)->delete();
+            $sensor->delete();
+        });
 
-
+        return back();
     }
 }

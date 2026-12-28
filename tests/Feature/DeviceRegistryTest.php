@@ -6,7 +6,6 @@ use App\Devices\DeviceRegistry;
 use Tchoblond59\SSRelay\Relay;
 use App\Plugins\PluginManager;
 use App\Sensor;
-use App\SensorFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use LaraHome\Contracts\Data\PluginDefinition;
@@ -21,16 +20,15 @@ class DeviceRegistryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function testLegacyRowsResolveWithoutExtraQueriesOrRewritingClassNames(): void
+    public function testStableDeviceTypesResolveWithoutAdditionalQueries(): void
     {
         $sensor = Sensor::create([
             'name' => 'Kitchen', 'node_address' => 1, 'sensor_address' => 2,
-            'classname' => '\\'.SSRelay::class,
+            'device_type' => \Tchoblond59\SSRelay\SSRelayPlugin::TYPE,
         ]);
         $registry = app(DeviceRegistry::class);
         $key = 'tchoblond59/ssrelay:relay';
-        $this->assertSame($key, $registry->type($sensor->classname));
-        $this->assertInstanceOf(SSRelay::class, SensorFactory::create($key, $sensor->id));
+        $this->assertSame($key, $registry->type($sensor->device_type));
         DB::enableQueryLog();
         $device = $registry->resolve($sensor);
         $this->assertSame([], DB::getQueryLog());
@@ -38,7 +36,7 @@ class DeviceRegistryTest extends TestCase
         $this->assertInstanceOf(Relay::class, $device);
         $this->assertSame((string) $sensor->id, $device->id());
         $this->assertSame($device->id(), $device->state()->deviceId);
-        $this->assertSame($sensor->classname, $sensor->fresh()->classname);
+        $this->assertSame($sensor->device_type, $sensor->fresh()->device_type);
     }
 
     public function testDashboardExposesRelayDataAndScopesCommandsToTheOwner(): void
@@ -47,7 +45,7 @@ class DeviceRegistryTest extends TestCase
         $id = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $user->id]);
         $relay = Sensor::create([
             'name' => 'Kitchen', 'node_address' => 1, 'sensor_address' => 2,
-            'classname' => '\\'.SSRelay::class,
+            'device_type' => \Tchoblond59\SSRelay\SSRelayPlugin::TYPE,
         ]);
         $wid = DB::table('widgets')->insertGetId(['name' => 'Kitchen relay', 'dashboard_id' => $id, 'sensor_id' => $relay->id]);
 
@@ -76,7 +74,7 @@ class DeviceRegistryTest extends TestCase
         $id = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
         $sensor = Sensor::create([
             'name' => 'Living room', 'node_address' => 3, 'sensor_address' => 1,
-            'classname' => \Tchoblond59\SSRollerShutter\Models\SSRollerShutter::class,
+            'device_type' => \Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE,
         ]);
         $this->actingAs($owner)->post("/dashboard/addwidget/$id", [
             'sensor' => $sensor->id, 'name' => 'Window',
@@ -106,7 +104,7 @@ class DeviceRegistryTest extends TestCase
         config(['plugins.preview' => true]);
         $widgets = new \Illuminate\Database\Eloquent\Collection();
         foreach ([\Tchoblond59\LaraLight\LaraLightPlugin::TYPE, \Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE] as $i => $type) {
-            $sensor = Sensor::create(['name' => 'Window', 'node_address' => 3, 'sensor_address' => $i, 'classname' => $type]);
+            $sensor = Sensor::create(['name' => 'Window', 'node_address' => 3, 'sensor_address' => $i, 'device_type' => $type]);
             foreach (range(1, 2) as $copy) {
                 $id = DB::table('widgets')->insertGetId(['name' => 'Card', 'dashboard_id' => $board, 'sensor_id' => $sensor->id]);
                 $widgets->push(\App\Widget::with('sensor')->findOrFail($id));
@@ -137,7 +135,8 @@ class DeviceRegistryTest extends TestCase
     public function testNativePluginReceivesTheRequestedSensor(): void
     {
         config(['plugins.providers' => [ExamplePlugin::class]]);
-        $sensor = new Sensor(['id' => 42, 'classname' => 'example/light:light']);
+        app()->forgetInstance(PluginManager::class);
+        $sensor = new Sensor(['id' => 42, 'device_type' => 'example/light:light']);
         $device = app(DeviceRegistry::class)->resolve($sensor);
         $this->assertInstanceOf(ExampleDevice::class, $device);
         $this->assertSame('42', $device->id());
@@ -147,7 +146,7 @@ class DeviceRegistryTest extends TestCase
     public function testUnregisteredClassIsRejected(): void
     {
         $this->expectException(OutOfBoundsException::class);
-        SensorFactory::create(\App\User::class);
+        app(DeviceRegistry::class)->type(\App\User::class);
     }
 
     public function testDuplicatePluginIdsAreRejected(): void

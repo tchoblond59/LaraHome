@@ -67,8 +67,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/message', 'MessageController@index');
     Route::get('/widget/edit/{id}', 'WidgetController@edit');
     Route::post('/widget/update/{id}', 'WidgetController@update');
-    Route::post('/widget/infos/{id}', 'DeviceSettingsController@saveCounter');
-    Route::post('/widget/commande/{id}', 'DeviceSettingsController@controlCounter');
     Route::get('/spotify', 'SpotifyController@index')->name('spotify');
     Route::get('/spotify/ok', 'SpotifyController@spotifyok')->name('spotify_ok');
 
@@ -118,10 +116,3 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::get('/user/edit/{id}', 'UserController@edit')->middleware('auth');
 
 Route::post('/user/update/{id}', 'UserController@update')->middleware('auth');
-
-Route::middleware('auth')->group(function () {
-    Route::get('/widget/infos/{id}', 'DeviceSettingsController@legacy');
-    Route::get('/widgets/cycles/{id}', 'DeviceSettingsController@show')
-        ->name('settings.'.\App\Plugins\CompteurCycle\CompteurCyclePlugin::TYPE);
-    Route::post('/widgets/cycles/{id}/config', 'DeviceSettingsController@initialize');
-});

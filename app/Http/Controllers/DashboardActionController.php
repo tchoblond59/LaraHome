@@ -9,7 +9,7 @@ use App\Devices\DeviceRegistry;
 use App\MSCommand;
 use App\Plugin;
 use Illuminate\Http\Request;
-use App\Devices\DashboardAction;
+use LaraHome\Contracts\Actions\SupportsPreview;
 use Tchoblond59\LaraLight\Models\LaraLightCommand;
 use App\Devices\DeviceActions;
 use LaraHome\Contracts\Enums\CommandStatus;
@@ -28,7 +28,7 @@ final class DashboardActionController extends Controller
         $row = $board->widgets()->with('sensor')->findOrFail($widget);
         $kind = $data->kind($row->sensor);
         abort_if($kind === 'unknown', 422);
-        $type = $devices->type($row->sensor->classname);
+        $type = $devices->type($row->sensor->device_type);
         abort_unless(Plugin::isEnabled(explode(':', $type)[0]), 403);
         $definition = $devices->widget($type);
         abort_unless($definition, 422);
@@ -36,12 +36,8 @@ final class DashboardActionController extends Controller
         $parameters = $request->except(['action', '_token']);
         $action = DeviceActions::validated($devices->resolve($row->sensor), $request->input('action'), $parameters);
         if (config('plugins.preview')) {
-            if ($action instanceof DashboardAction) {
-                $patch = $action->preview($parameters);
-            } else {
-                abort_unless($definition->component === 'switch' && in_array($action->definition()->id, ['on', 'off'], true), 422);
-                $patch = ['value' => $action->definition()->id === 'on' ? 1 : 0];
-            }
+            abort_unless($action instanceof SupportsPreview, 422);
+            $patch = $action->preview($parameters);
             $effects = [['kind' => $kind, 'sensor' => $row->sensor_id] + $patch];
             $this->live->simulation($id, $effects);
 

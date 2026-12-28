@@ -106,10 +106,10 @@ Après migration ou restauration, vérifier le privilège `TRIGGER` et la prése
 
 ## 4. Mettre à jour et démarrer
 
-Pour la première mise à jour depuis Blade, réinstaller les six paquets locaux après `composer install`. Composer copie ces répertoires dans `vendor`. Le verrou peut rester identique quand seul le code du paquet change.
+Les plugins sont installés avec le verrou Composer. Vérifier la sauvegarde et lire la [procédure de migration et de retour arrière](plugins.md#migrer-une-base-existante) avant de changer de version.
 
 ```bash
-bash tools/migration/php85 /tmp/composer.phar reinstall 'tchoblond59/*' --no-interaction
+MIGRATION_NETWORK=bridge bash tools/migration/php85 /tmp/composer.phar install --no-interaction
 bash tools/migration/php85 artisan view:clear
 npm ci
 npm run build
@@ -123,6 +123,7 @@ Après une modification des dépendances, refaire `composer install` avec le lan
 lh_preview up -d --wait db
 lh_preview run --rm app php artisan migrate:status
 lh_preview run --rm app php artisan migrate
+lh_preview run --rm app php artisan larahome:plugins:discover
 lh_preview up -d --wait
 lh_preview exec -T app php artisan larahome:plugins:list
 lh_preview ps
@@ -139,7 +140,7 @@ Ouvrir [http://127.0.0.1:8000](http://127.0.0.1:8000). Les quatre services sont 
 | Erreur SQL sur position, width, height, icon ou color | Contrôler `php artisan migrate:status` dans le service app, puis appliquer les migrations locales. |
 | Impossible de joindre db | Le nom db est interne à Compose. Utiliser `lh_preview exec -T app php artisan …` plutôt que le PHP système. |
 | Un seul tableau visible | Vérifier le propriétaire dans `dashboards.user_id`. L’accueil liste les tableaux du compte courant. |
-| Widget indisponible | Comparer `sensors.classname` au registre et vérifier le raccordement dans WidgetData. |
+| Widget indisponible | Comparer `sensors.device_type` au registre et vérifier le raccordement dans WidgetData. |
 | Droits sur storage ou bootstrap/cache | Vérifier les UID et GID de Compose et les droits des dossiers de travail. Ne pas donner les droits d’écriture à tout le monde. |
 | Lecture lente de l’historique | Vérifier les migrations et les index de `messages` sur `(created_at, id)` et `(node_address, sensor_address, created_at)`. La page affiche 50 messages sans compter tout l’historique. Prévoir du temps et de l’espace disque pour la création initiale des index. |
 

@@ -1,3 +1,5 @@
+> Archive des étapes de migration. Pour la version actuelle, consulter le [guide des plugins](../plugins.md).
+
 # Résultats de migration
 
 Les tests utilisent des bases de test et une clé réservée aux tests. Les environnements utilisés par palier sont détaillés ci-dessous ; aucun équipement ni service de production n’est contacté.

@@ -77,7 +77,7 @@ class SensorStateTest extends TestCase
         $owner = User::factory()->create();
         $board = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
         $sensor = Sensor::create(['node_address' => 3, 'sensor_address' => 4, 'name' => 'Window',
-            'classname' => SSRollerShutter::class]);
+            'device_type' => \Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE]);
         $id = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => 'Window']);
         $this->record('42', ['sensor_address' => 6, 'type' => 17]);
         $this->record('23', ['sensor_address' => 3]);
@@ -131,8 +131,8 @@ class SensorStateTest extends TestCase
         $this->record('0', ['type' => 1]);
         $this->record('0', ['type' => 16]);
         $widgets = new \Illuminate\Database\Eloquent\Collection;
-        foreach ([SSTemp::class, SSRelay::class, SSMotionSensor::class] as $index => $class) {
-            $sensor = new Sensor(['id' => $index + 1, 'node_address' => 3, 'sensor_address' => 4, 'classname' => $class]);
+        foreach ([\Tchoblond59\SSTemp\SSTempPlugin::TYPE, \Tchoblond59\SSRelay\SSRelayPlugin::TYPE, \Tchoblond59\SSMotionSensor\SSMotionSensorPlugin::TYPE] as $index => $class) {
+            $sensor = new Sensor(['id' => $index + 1, 'node_address' => 3, 'sensor_address' => 4, 'device_type' => $class]);
             $widgets->push((new Widget)->setRelation('sensor', $sensor));
         }
 

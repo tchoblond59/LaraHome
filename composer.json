@@ -9,27 +9,26 @@
     "type": "project",
     "minimum-stability": "stable",
     "require": {
-        "php": "~8.5.12",
         "inertiajs/inertia-laravel": "^3.0",
         "jwilsson/spotify-web-api-php": "^7.0",
-        "larahome/contracts": "^0.1",
+        "larahome/contracts": "^0.2",
         "laravel/framework": "^13.0",
         "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
         "laravel/ui": "^4.0",
         "nesbot/carbon": "^3.0",
+        "php": "~8.5.12",
         "php-mqtt/client": "^3.0",
         "predis/predis": "^3.0",
         "spatie/eloquent-sortable": "^5.0",
         "spatie/laravel-permission": "^8.0",
-        "tchoblond59/laralight": "dev-master",
-        "tchoblond59/sscompteur": "dev-master",
-        "tchoblond59/ssmotionsensor": "dev-master",
-        "tchoblond59/ssrelay": "dev-master",
-        "tchoblond59/ssrollershutter": "dev-master",
-        "tchoblond59/sstemp": "dev-master",
-        "ugowarembourg/compteurcycle": "dev-master",
-        "xzaero/netatmo-api": "dev-master"
+        "tchoblond59/compteurcycle": "^1.1",
+        "tchoblond59/laralight": "^1.1",
+        "tchoblond59/sscompteur": "^1.1",
+        "tchoblond59/ssmotionsensor": "^1.1",
+        "tchoblond59/ssrelay": "^1.1",
+        "tchoblond59/ssrollershutter": "^1.1",
+        "tchoblond59/sstemp": "^1.1"
     },
     "require-dev": {
         "fruitcake/laravel-debugbar": "^4.0",
@@ -69,21 +68,38 @@
         "sort-packages": true,
         "optimize-autoloader": true
     },
-    "extra": {
-        "laravel": {
-            "dont-discover": ["ugowarembourg/compteurcycle"]
-        }
-    },
     "repositories": [
         {
-            "type": "path",
-            "url": "local-plugins/*",
-            "options": {
-                "versions": {
-                    "larahome/contracts": "0.1.0"
-                },
-                "symlink": false
-            }
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/LaraHome-CompteurCycle.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/LaraHome-Contracts.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/LaraLight.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/SSCompteur.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/SSMotionSensor.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/SSRelay.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/SSRollerShutter.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/tchoblond59/SSTemp.git"
         }
     ]
 }

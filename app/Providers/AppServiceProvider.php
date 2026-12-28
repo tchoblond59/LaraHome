@@ -3,7 +3,11 @@
 namespace App\Providers;
 
 use App\Devices\DeviceRegistry;
-use App\Plugins\LegacyPlugin;
+use App\Events\MSMessageEvent;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
+use LaraHome\Contracts\Plugins\ProvidesMessageHandlers;
+use LaraHome\Contracts\Plugins\ProvidesScheduledTasks;
 use App\Plugins\PluginManager;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
@@ -18,6 +22,22 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Schema::defaultStringLength(191);
+        $this->app->booted(function () {
+            foreach ($this->app->make(PluginManager::class)->all() as $plugin) {
+                if ($plugin instanceof ProvidesMessageHandlers) {
+                    foreach ($plugin->messageHandlers() as $handler) {
+                        Event::listen(MSMessageEvent::class, $handler);
+                    }
+                }
+                if ($plugin instanceof ProvidesScheduledTasks && $this->app->runningInConsole()) {
+                    $this->callAfterResolving(Schedule::class, function (Schedule $schedule) use ($plugin) {
+                        foreach ($plugin->scheduledTasks() as $command => $cron) {
+                            $schedule->command($command)->cron($cron);
+                        }
+                    });
+                }
+            }
+        });
     }
 
     /**
@@ -29,9 +49,6 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(PluginManager::class, function ($app) {
             $plugins = [];
-            foreach (config('plugins.legacy') as $id => [$type, $model]) {
-                $plugins[] = new LegacyPlugin($id, $type, $model);
-            }
             foreach (config('plugins.providers') as $provider) {
                 $plugins[] = $app->make($provider);
             }

@@ -65,7 +65,7 @@ class InertiaPagesTest extends TestCase
         $this->post('/plugins/discover')->assertRedirect('/plugins');
         $this->assertDatabaseCount('plugins', count(app(\App\Plugins\PluginManager::class)->all()));
         $relay = \App\Plugin::where("composer_name", "tchoblond59/ssrelay")->firstOrFail();
-        $this->assertSame("tchoblond59/ssrelay:relay", $relay->widget_class_name);
+        $this->assertSame("tchoblond59/ssrelay", $relay->composer_name);
         $this->post("/plugins/enable", ["plugin" => $relay->id])->assertRedirect();
         $this->post("/plugins/discover")->assertRedirect();
         $this->assertTrue((bool) $relay->fresh()->enable);
@@ -90,14 +90,12 @@ class InertiaPagesTest extends TestCase
         $this->actingAs($owner);
         foreach (['relay' => 'widget/SSRelay', 'motion' => 'widget/ssmotion/infos', 'temperature' => 'widget/SSTemp',
             'light' => 'LaraLight/widget', 'shutter' => 'SSRollerShutter/config'] as $kind => $url) {
-            $plugin = collect(config('plugins.legacy'))->first(fn ($entry) => $entry[0] === $kind);
-            $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'classname' => match ($kind) {
+            $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'device_type' => match ($kind) {
                 'light' => \Tchoblond59\LaraLight\LaraLightPlugin::TYPE,
                 'shutter' => \Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE,
                 'relay' => \Tchoblond59\SSRelay\SSRelayPlugin::TYPE,
                 'temperature' => \Tchoblond59\SSTemp\SSTempPlugin::TYPE,
                 'motion' => \Tchoblond59\SSMotionSensor\SSMotionSensorPlugin::TYPE,
-                default => $plugin[1],
             }]);
             $id = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => $kind]);
             $this->page('/'.$url.'/'.($kind === 'temperature' ? $sensor->id : $id), 'DeviceSettings');

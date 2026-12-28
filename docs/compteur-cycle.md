@@ -13,9 +13,7 @@ Une installation existante réutilise ses configurations, son historique d’err
 
 ## Intégration dans LaraHome
 
-Le paquet Composer tiers `ugowarembourg/compteurcycle` conserve ses modèles et ses migrations. LaraHome exclut son provider de la découverte automatique. Le [provider de LaraHome](../app/Plugins/CompteurCycle/CycleServiceProvider.php) enregistre ces migrations, un listener et le plugin natif. Ne pas réactiver le provider d’origine, qui installerait des routes et un second listener. Aucune modification de `vendor` n’est nécessaire.
-
-[CycleDevice](../app/Plugins/CompteurCycle/CycleDevice.php) expose le type `ugowarembourg/compteurcycle:counter`, le composant `cycles` et les valeurs `cycles` et `description`. Les configurations et les libellés des états sont chargés par lots. Les modèles historiques avec ou sans antislash initial restent reconnus.
+Le paquet `tchoblond59/compteurcycle` utilise `larahome/contracts ^0.2`. Le type `tchoblond59/compteurcycle:counter` fournit le composant `cycles`. La migration du cœur convertit les anciens identifiants. Le paquet conserve les tables existantes lors du retour arrière.
 
 | Direction | Types MySensors | Effet |
 | --- | --- | --- |
@@ -26,6 +24,4 @@ Le paquet Composer tiers `ugowarembourg/compteurcycle` conserve ses modèles et 
 | Commande 2 envoyée | 201, 199, 200 | Temps d’ouverture, intervalle, maximum d’erreurs |
 | Commande 2 envoyée | 204 | Resynchronisation du total après remise à zéro |
 
-Comme dans le protocole historique, si le nombre reçu est inférieur au total enregistré, le [listener](../app/Plugins/CompteurCycle/CycleListener.php) le traite comme un compteur matériel remis à zéro. Il additionne alors les deux valeurs et renvoie le total hors aperçu. Cette convention suppose des trames ordonnées. Un ancien relevé reçu en retard peut être interprété comme une remise à zéro.
-
-Les [tests d’intégration](../tests/Feature/CounterPluginTest.php) utilisent SQLite et un client MQTT simulé. Exécuter `bash tools/migration/php85 vendor/bin/phpunit --filter=CounterPluginTest` dans l’environnement de test de LaraHome.
+Comme dans le protocole historique, si le nombre reçu est inférieur au total enregistré, le [listener](https://github.com/tchoblond59/LaraHome-CompteurCycle/blob/master/src/CycleListener.php) le traite comme un compteur matériel remis à zéro. Il additionne alors les deux valeurs et renvoie le total hors aperçu. Cette convention suppose des trames ordonnées. Un ancien relevé reçu en retard peut être interprété comme une remise à zéro.

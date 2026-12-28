@@ -20,7 +20,7 @@ Le projet utilise Laravel 13, PHP 8.5, MariaDB, Vue 3, Inertia 3, TypeScript, Vi
 
 ## Relancer une installation locale existante
 
-**Première mise à jour depuis l’interface Blade** — suivre [la mise à jour des copies locales des plugins](docs/installation.md#4-mettre-à-jour-et-démarrer) avant de relancer. Les anciennes copies Composer peuvent encore déclarer les anciennes routes.
+**Mise à jour d’une installation existante** — sauvegarder la base puis suivre le [guide des plugins](docs/plugins.md#migrer-une-base-existante) et les [étapes d’installation](docs/installation.md#4-mettre-à-jour-et-démarrer).
 
 Depuis la racine du dépôt, avec le fichier `.env`, les dépendances et la base locale déjà en place, utiliser les commandes suivantes.
 
@@ -77,7 +77,7 @@ flowchart LR
 
 En mode connecté, un seul service `larahome-mqtt` reçoit les mesures. Il remplace M2L et son API HTTP. Reverb assure le temps réel avec le client Laravel Echo dans Vue. Voir le [guide MQTT](docs/domotique.md) et le [déploiement](docs/deploiement.md).
 
-Les sept types d’équipements utilisent [larahome/contracts v0.1.0](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.1.0). [SSRelay](local-plugins/ssrelay/README.md) montre comment piloter un équipement. [SSTemp](local-plugins/sstemp/README.md) affiche température et humidité et gère les alertes par courriel. [SSMotionSensor](local-plugins/ssmotionsensor/README.md) affiche la présence et les statistiques de détection. [LaraLight](local-plugins/laralight/README.md) gère les variateurs et les modes automatiques. [SSRollerShutter](local-plugins/ssrollershutter/README.md) pilote les volets. [SSCompteur](local-plugins/sscompteur/README.md) totalise la consommation mensuelle. [CompteurCycle](docs/compteur-cycle.md) suit les cycles et les erreurs de porte via une intégration maintenue dans LaraHome. Le [guide des plugins](docs/plugins.md) détaille la découverte, les alias et la migration.
+Les sept plugins sont des paquets Composer indépendants en version 1.1 qui utilisent [larahome/contracts 0.2](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.2.0). Le [guide des plugins](docs/plugins.md) détaille les dépôts, les identifiants stables, la migration et les contrats. [SSRelay](https://github.com/tchoblond59/SSRelay) sert d’exemple pour les commandes et [CompteurCycle](docs/compteur-cycle.md) pour le suivi des cycles.
 
 ## Vérifier une modification
 
@@ -96,8 +96,8 @@ Le lanceur PHP utilise SQLite en mémoire. La compilation inclut la vérificatio
 | --- | --- |
 | [app/Dashboards](app/Dashboards) | Projection des états et sauvegarde des dispositions |
 | [app/Plugins](app/Plugins) et [app/Devices](app/Devices) | Registre et compatibilité des modèles existants |
-| [config/plugins.php](config/plugins.php) | Types connus et mode aperçu |
-| [local-plugins](local-plugins) | Copies des packages PHP embarqués et contrats |
+| [config/plugins.php](config/plugins.php) | Providers supplémentaires et mode aperçu |
+| [composer.json](composer.json) | Dépôts et versions des plugins |
 | [resources/js/Pages](resources/js/Pages) | Pages Inertia |
 | [resources/js/Components](resources/js/Components) | Grille, cartes et navigation |
 | [routes/web.php](routes/web.php) | Routes web et commandes du dashboard |

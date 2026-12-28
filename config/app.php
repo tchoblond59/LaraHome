@@ -176,11 +176,6 @@ return [
         App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
-        App\Plugins\CompteurCycle\CycleServiceProvider::class,
-//        \Tchoblond59\SSRollerShutter\SSRollerShutterServiceProvider::class,
-//        \Tchoblond59\LaraLight\LaraLightServiceProvider::class,
-//        \Tchoblond59\SSRelay\SSRelayServiceProvider::class,
-//        \Tchoblond59\SSTemp\SSTempServiceProvider::class,
     ],
 
     /*

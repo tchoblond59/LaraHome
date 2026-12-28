@@ -36,7 +36,7 @@ git archive "$revision" | tar -xf - -C "$work/source"
   printf '%s\n' "$revision" > GIT_REVISION
   # Nginx must traverse the public tree even when the build uses umask 077.
   chmod -R a+rX public
-  tar -czf "$work/release.tar.gz" app artisan bootstrap config database local-plugins \
+  tar -czf "$work/release.tar.gz" app artisan bootstrap config database \
     public resources/views resources/lang routes vendor composer.json composer.lock GIT_REVISION
 )
 echo "Release $version"

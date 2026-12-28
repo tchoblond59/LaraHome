@@ -21,7 +21,6 @@ class Kernel extends ConsoleKernel
         Commands\PlayCommand::class,
         Commands\PlayScenario::class,
         Commands\LarahomeCommand::class,
-        Commands\PostPackageInstall::class,
     ];
 
     /**

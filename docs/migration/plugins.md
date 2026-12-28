@@ -1,3 +1,5 @@
+> Archive des étapes de migration. Pour la version actuelle, consulter le [guide des plugins](../plugins.md).
+
 # Migration des dépôts de plugins LaraHome
 
 Les trois dépôts sont récupérés dans le dossier parent de LaraHome et migrés vers Laravel 12 et PHP 8.5.12. Chaque dépôt dispose de la branche `migration/laravel-12`, de tests d’intégration et d’un fichier `MIGRATION.md` expliquant les changements et les commandes de test.

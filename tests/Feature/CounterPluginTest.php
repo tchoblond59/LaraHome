@@ -4,10 +4,9 @@ namespace Tests\Feature;
 
 use App\Dashboards\WidgetData;
 use App\Devices\DeviceRegistry;
-use App\Devices\LegacyDevice;
 use App\Events\MSMessageEvent;
 use App\Mqtt\MSMessage;
-use App\Plugins\CompteurCycle\CompteurCyclePlugin;
+use Tchoblond59\CompteurCycle\CompteurCyclePlugin;
 use App\Plugins\PluginManager;
 use App\Sensor;
 use App\User;
@@ -18,7 +17,6 @@ use PhpMqtt\Client\Contracts\MqttClient;
 use Tchoblond59\SSCompteur\Models\SSCompteur;
 use Tchoblond59\SSCompteur\SSCompteurPlugin;
 use Tests\TestCase;
-use UgoWarembourg\Compteurcycle\Models\CompteurCycle;
 
 class CounterPluginTest extends TestCase
 {
@@ -37,7 +35,7 @@ class CounterPluginTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->withoutVite();
         $board = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $user->id]);
-        $sensor = Sensor::create(['node_address' => 42, 'sensor_address' => $child, 'name' => 'Test', 'classname' => $type]);
+        $sensor = Sensor::create(['node_address' => 42, 'sensor_address' => $child, 'name' => 'Test', 'device_type' => $type]);
         $id = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => 'Test']);
 
         return Widget::with('sensor')->findOrFail($id);
@@ -46,22 +44,20 @@ class CounterPluginTest extends TestCase
     public function testEveryInstalledPluginUsesNativeDevices(): void
     {
         $registry = app(DeviceRegistry::class);
-        $this->assertSame([], config('plugins.legacy'));
         $this->assertCount(7, app(PluginManager::class)->all());
         foreach (app(PluginManager::class)->all() as $id => $plugin) {
             foreach ($plugin->devices() as $kind => $class) {
-                $sensor = new Sensor(['id' => 1, 'classname' => "$id:$kind"]);
-                $this->assertNotInstanceOf(LegacyDevice::class, $registry->resolve($sensor));
-                $this->assertSame($kind, $registry->widget($sensor->classname)->id);
+                $sensor = new Sensor(['id' => 1, 'device_type' => "$id:$kind"]);
+                $this->assertInstanceOf($class, $registry->resolve($sensor));
+                $this->assertSame($kind, $registry->widget($sensor->device_type)->id);
             }
         }
-        $this->assertNull(app()->getProvider(\UgoWarembourg\Compteurcycle\CompteurcycleServiceProvider::class));
     }
 
     public function testEnergyIsAggregatedOncePerMonthAndChild(): void
     {
         $this->travelTo(now()->startOfYear()->addMonths(5)->addDay());
-        $first = $this->widget('\\'.SSCompteur::class);
+        $first = $this->widget(\Tchoblond59\SSCompteur\SSCompteurPlugin::TYPE);
         $second = $this->widget(SSCompteurPlugin::TYPE, 2);
         $this->frame(18, '1.25');
         $this->frame(18, '3', 2);
@@ -115,7 +111,7 @@ class CounterPluginTest extends TestCase
     public function testCycleCommandsAndResyncKeepTheOriginalWireProtocol(): void
     {
         config(['plugins.preview' => false, 'mqtt.topic' => 'test']);
-        $widget = $this->widget('\\'.CompteurCycle::class);
+        $widget = $this->widget(\Tchoblond59\CompteurCycle\CompteurCyclePlugin::TYPE);
         $id = DB::table('compteur_cycle_configs')->insertGetId(['sensor_id' => $widget->sensor_id, 'commentaire' => 'Door', 'nb_cycles' => 20]);
         $client = $this->mock(MqttClient::class);
         $client->shouldReceive('connect')->times(3);

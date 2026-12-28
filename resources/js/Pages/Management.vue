@@ -11,12 +11,12 @@ const sections = {
   role: ['Rôles', 'Rôle', '/role', '/role/store'],
   widgets: ['Widgets', 'Widget', '/widget', ''],
 }
-type Row = Named & { email?: string; roles?: Named[]; permissions?: Named[]; node_address?: number; sensor_address?: number; classname?: string; dashboard_id?: number }
+type Row = Named & { email?: string; roles?: Named[]; permissions?: Named[]; node_address?: number; sensor_address?: number; device_type?: string; dashboard_id?: number }
 const props = defineProps<{
   section: keyof typeof sections; action: string; admin: boolean
   sensors?: Row[]; users?: Row[]; roles?: Row[]; permissions?: Row[]
   user?: Row; sensor?: Row; permission?: Row; role?: Row; widget?: Row
-  plugins?: (Named & { widget_class_name: string })[]
+  plugins?: { name: string; device_type: string }[]
 }>()
 const spec = computed(() => sections[props.section])
 const root = computed(() => spec.value[2])
@@ -24,7 +24,7 @@ const list = computed(() => props.section === 'sensors' ? '/sensors' : root.valu
 const current = computed(() => props.user ?? props.sensor ?? props.permission ?? props.role ?? props.widget)
 const search = ref('')
 const rows = computed(() => (props.users ?? props.sensors ?? props.roles ?? props.permissions ?? [])
-  .filter(row => [row.name, row.email, row.classname, row.node_address, row.sensor_address].join(' ').toLowerCase().includes(search.value.toLowerCase())))
+  .filter(row => [row.name, row.email, row.device_type, row.node_address, row.sensor_address].join(' ').toLowerCase().includes(search.value.toLowerCase())))
 const relation = computed(() => props.user ? 'Role' : 'Permission')
 function remove(row: Row) {
   if (confirm('Supprimer « ' + row.name + ' » et ses associations ?')) router.post(root.value + '/delete/' + row.id)
@@ -40,7 +40,7 @@ function remove(row: Row) {
       </div>
       <article v-for="row in rows" :key="row.id" class="entry">
         <div><h2>{{ row.name }}</h2><small>{{ row.email }} {{ row.roles?.map(r => r.name).join(' · ') }}</small>
-          <small v-if="section === 'sensors'">Nœud {{ row.node_address }} · Capteur {{ row.sensor_address }} · {{ row.classname?.split('\\').pop() }}</small>
+          <small v-if="section === 'sensors'">Nœud {{ row.node_address }} · Capteur {{ row.sensor_address }} · {{ row.device_type }}</small>
         </div>
         <Link :href="root + (section === 'sensors' ? '/update/' : '/edit/') + row.id">Modifier</Link>
         <button v-if="section !== 'user'" class="danger" @click="remove(row)">Supprimer</button>
@@ -55,7 +55,7 @@ function remove(row: Row) {
           <label>{{ user ? 'Nouveau mot de passe (facultatif)' : 'Mot de passe' }}<input type="password" name="password" autocomplete="new-password" :required="!user"></label>
         </div>
         <div v-if="section === 'sensors'" class="fields">
-          <label v-if="!sensor">Plugin<select name="classname" required><option value="">Choisir</option><option v-for="p in plugins" :key="p.id" :value="p.widget_class_name">{{ p.name }}</option></select></label>
+          <label v-if="!sensor">Plugin<select name="device_type" required><option value="">Choisir</option><option v-for="p in plugins" :key="p.device_type" :value="p.device_type">{{ p.name }}</option></select></label>
           <label>Nœud<input name="node_address" type="number" required :value="sensor?.node_address"></label>
           <label>Capteur<input name="sensor_address" type="number" required :value="sensor?.sensor_address"></label>
         </div>

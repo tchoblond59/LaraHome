@@ -6,7 +6,6 @@ use App\Message;
 use App\Mqtt\MSMessage;
 use App\Mqtt\MqttSender;
 use App\Sensor;
-use App\SensorFactory;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +17,7 @@ use Tchoblond59\LaraLight\Models\LaraLightConfig;
 use Tchoblond59\SSTemp\Models\SSTemp;
 use Tchoblond59\SSTemp\Models\SSTempConfig;
 use Tchoblond59\SSTemp\Models\SSTempEmail;
-use Tests\Fixtures\RecordingLight;
 use Tests\TestCase;
-use UgoWarembourg\Compteurcycle\Models\CompteurCycle;
 
 class ModernIntegrationsTest extends TestCase
 {
@@ -29,7 +26,6 @@ class ModernIntegrationsTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
-        RecordingLight::$levels = [];
         parent::tearDown();
     }
 
@@ -44,7 +40,7 @@ class ModernIntegrationsTest extends TestCase
         }
         $owner = User::factory()->create();
         $board = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
-        $sensor = Sensor::create(['node_address' => 3, 'sensor_address' => 4, 'name' => 'Door', 'classname' => CompteurCycle::class]);
+        $sensor = Sensor::create(['node_address' => 3, 'sensor_address' => 4, 'name' => 'Door', 'device_type' => \Tchoblond59\CompteurCycle\CompteurCyclePlugin::TYPE]);
         DB::table('widgets')->insert(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => 'Door']);
         $id = DB::table('compteur_cycle_configs')->insertGetId(['sensor_id' => $sensor->id, 'commentaire' => 'Door']);
         $this->actingAs(User::factory()->create())->post("/widget/commande/$id", ['action' => 208])->assertForbidden();
@@ -53,7 +49,7 @@ class ModernIntegrationsTest extends TestCase
             'tempsouv' => 20, 'intervalcycle' => 50, 'nberreur' => 2, 'commentaire' => 'Door',
         ])->assertRedirect();
         $this->post("/widget/commande/$id", ['action' => 208])->assertRedirect();
-        SensorFactory::create(CompteurCycle::class, $sensor->id)->sendCycle(12);
+        \Tchoblond59\CompteurCycle\CycleCounter::findOrFail($sensor->id)->sendCycle(12);
         $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
         DB::disableQueryLog();
         $this->assertStringNotContainsString('messages', $queries);
@@ -62,7 +58,7 @@ class ModernIntegrationsTest extends TestCase
     public function testTemperatureAlertsKeepThirtyMinuteCooldownAndRenderMail()
     {
         Carbon::setTestNow(Carbon::parse('2026-10-22 12:00:00'));
-        $sensor = Sensor::create(['node_address' => 12, 'sensor_address' => 3, 'name' => 'Test temperature', 'classname' => SSTemp::class]);
+        $sensor = Sensor::create(['node_address' => 12, 'sensor_address' => 3, 'name' => 'Test temperature', 'device_type' => \Tchoblond59\SSTemp\SSTempPlugin::TYPE]);
         $message = new Message();
         $message->forceFill(['node_address' => 12, 'sensor_address' => 3, 'command' => 1, 'ack' => 0, 'type' => 0, 'value' => '35']);
         $message->save();
@@ -91,10 +87,14 @@ class ModernIntegrationsTest extends TestCase
     public function testAutomaticLightShutdownHonoursElapsedTime()
     {
         Carbon::setTestNow(Carbon::parse('2026-10-22 12:00:00'));
-        config(['plugins.legacy.tests/light' => ['light', RecordingLight::class]]);
+        config(['plugins.preview' => false, 'mqtt.topic' => 'test']);
+        $mqtt = $this->mock(MqttClient::class);
+        $mqtt->shouldReceive('connect')->once();
+        $mqtt->shouldReceive('publish')->once()->with('test/31/1/1/1/3', '0', 0, false);
+        $mqtt->shouldReceive('disconnect')->once();
         $expiredId = null;
         foreach ([31, 29, null] as $minutes) {
-            $sensor = Sensor::create(['node_address' => $minutes ?? 99, 'sensor_address' => 1, 'name' => 'Test light', 'classname' => RecordingLight::class]);
+            $sensor = Sensor::create(['node_address' => $minutes ?? 99, 'sensor_address' => 1, 'name' => 'Test light', 'device_type' => \Tchoblond59\LaraLight\LaraLightPlugin::TYPE]);
             $settings = new LaraLightConfig();
             $settings->forceFill(['relay_id' => $sensor->id, 'mode' => 'auto', 'state' => 1, 'delay' => 30, 'on_since' => $minutes === null ? null : Carbon::now()->subMinutes($minutes)]);
             $settings->save();
@@ -108,7 +108,7 @@ class ModernIntegrationsTest extends TestCase
             }
         }
         $this->artisan('laralight:auto_switch_off')->assertExitCode(0);
-        $this->assertSame([$expiredId => 0], RecordingLight::$levels);
+        $this->assertSame(0, (int) LaraLightConfig::where('sensor_id', $expiredId)->value('state'));
     }
 
     public function testMqttPublisherKeepsWireTopicPayloadAndDisconnects()

@@ -2,44 +2,42 @@
 
 namespace App\Devices;
 
-use App\Plugins\LegacyPlugin;
 use App\Plugins\PluginManager;
 use App\Sensor;
 use Illuminate\Contracts\Container\Container;
-use LaraHome\Contracts\Devices\DeviceInterface;
 use Illuminate\Support\Collection;
-use LaraHome\Contracts\Plugins\HasDeviceAliases;
-use LaraHome\Contracts\Widgets\ProvidesWidgets;
 use LaraHome\Contracts\Data\WidgetDefinition;
+use LaraHome\Contracts\Devices\BatchStateProvider;
+use LaraHome\Contracts\Devices\DeviceInterface;
+use LaraHome\Contracts\Plugins\HasDeviceLifecycle;
+use LaraHome\Contracts\Plugins\ProvidesSettings;
+use LaraHome\Contracts\Widgets\ProvidesWidgets;
 use LogicException;
 use OutOfBoundsException;
 
 final class DeviceRegistry
 {
     private array $types = [];
-    private array $models = [];
-    private array $aliases = [];
     private array $widgets = [];
-    private array $legacy = [];
+    private array $settings = [];
 
-    public function __construct(PluginManager $plugins, private readonly Container $container)
+    public function __construct(private PluginManager $plugins, private Container $container)
     {
         foreach ($plugins->all() as $id => $plugin) {
             foreach ($plugin->devices() as $type => $class) {
-                if (!is_string($type) || trim($type) === '' || str_contains($type, ':')
-                    || !is_subclass_of($class, DeviceInterface::class)) {
+                if (! is_string($type) || trim($type) === '' || str_contains($type, ':')
+                    || ! is_subclass_of($class, DeviceInterface::class)) {
                     throw new LogicException("Invalid device declaration for $id");
                 }
-                $key = "$id:$type";
-                $this->types[$key] = $class;
-                if ($plugin instanceof LegacyPlugin) {
-                    $this->legacy[$key] = true;
-                    $this->alias($key, $plugin->model);
-                }
+                $this->types[$id.':'.$type] = $class;
             }
-            if ($plugin instanceof HasDeviceAliases) {
-                foreach ($plugin->deviceAliases() as $name => $type) {
-                    $this->alias("$id:$type", $name);
+            if ($plugin instanceof ProvidesSettings) {
+                foreach ($plugin->settingsRoutes() as $type => $route) {
+                    $key = $id.':'.$type;
+                    if (! isset($this->types[$key]) || ! is_string($route) || trim($route) === '') {
+                        throw new LogicException("Invalid settings route for $key");
+                    }
+                    $this->settings[$key] = $route;
                 }
             }
             if ($plugin instanceof ProvidesWidgets) {
@@ -55,59 +53,43 @@ final class DeviceRegistry
         }
     }
 
-    private function alias(string $key, string $model): void
+    public function widget(string $type): ?WidgetDefinition
     {
-        $alias = strtolower(ltrim($model, '\\'));
-        if (! isset($this->types[$key]) || isset($this->aliases[$alias]) || ! is_subclass_of($model, Sensor::class)) {
-            throw new LogicException("Invalid sensor alias: $model");
-        }
-        $this->aliases[$alias] = $key;
-        $this->models[$key] ??= $model;
+        return $this->widgets[$type] ?? null;
     }
 
-    public function widget(string $name): ?WidgetDefinition
+    public function settingsRoute(string $type): ?string
     {
-        return $this->widgets[$this->type($name)] ?? null;
+        return $this->settings[$type] ?? null;
     }
 
-    public function supports(string $name): bool
+    public function supports(string $type): bool
     {
-        return isset($this->types[$name]) || $this->supportsLegacyClass($name);
+        return isset($this->types[$type]);
     }
 
     public function type(string $name): string
     {
-        return isset($this->types[$name]) ? $name : ($this->aliases[strtolower(ltrim($name, '\\'))]
-            ?? throw new OutOfBoundsException("Unknown device type: $name"));
+        return $this->supports($name) ? $name : throw new OutOfBoundsException("Unknown device type: $name");
     }
 
-    public function supportsLegacyClass(string $name): bool
+    public function lifecycle(Sensor $sensor): ?HasDeviceLifecycle
     {
-        return isset($this->aliases[strtolower(ltrim($name, '\\'))]);
-    }
+        $plugin = $this->plugins->get(explode(':', $this->type($sensor->device_type))[0]);
 
-    public function legacyModel(string $name): Sensor
-    {
-        $class = $this->models[$this->type($name)] ?? throw new OutOfBoundsException("Not a legacy sensor: $name");
-
-        return $this->container->make($class);
+        return $plugin instanceof HasDeviceLifecycle ? $plugin : null;
     }
 
     public function readingsLoader(string $name): ?string
     {
         $class = $this->types[$this->type($name)];
 
-        return is_subclass_of($class, LoadsDashboardReadings::class) ? $class : null;
+        return is_subclass_of($class, BatchStateProvider::class) ? $class : null;
     }
 
     public function resolve(Sensor $sensor, ?Collection $readings = null): DeviceInterface
     {
-        $key = $this->type($sensor->classname);
-        if (isset($this->legacy[$key])) {
-            $model = $this->legacyModel($key)->newFromBuilder($sensor->getAttributes(), $sensor->getConnectionName());
-
-            return new LegacyDevice($model);
-        }
+        $key = $this->type($sensor->device_type);
 
         return $this->container->make($this->types[$key], ['sensor' => $sensor, 'readings' => $readings]);
     }

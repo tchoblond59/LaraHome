@@ -12,7 +12,7 @@ defineProps<{ plugins: { id: number; composer_name: string; name: string; descri
       <div><h2>{{ p.name }}</h2><small>{{ p.composer_name }}</small>{{ p.description }}</div>
       <ActivationSwitch v-if="p.installed && p.supported" :label="'Activation · ' + p.name" :active="!!p.enable"
         :url="'/plugins/' + (p.enable ? 'disable' : 'enable')" :payload="{ plugin: p.id }" />
-      <span v-else-if="p.installed">Adaptateur indisponible</span><code v-else>composer require {{ p.composer_name }}</code>
+      <span v-else-if="p.installed">Plugin incompatible</span><code v-else>composer require {{ p.composer_name }}</code>
     </article>
     <a class="mt-6 inline-block" href="/plugins/export" download="plugins.json">Exporter le catalogue</a>
   </Workspace>

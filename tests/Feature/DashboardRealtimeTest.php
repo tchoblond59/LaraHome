@@ -43,7 +43,7 @@ class DashboardRealtimeTest extends TestCase
         foreach ([1, 2] as $child) {
             $sensor = Sensor::create([
                 'name' => 'Relay', 'node_address' => 3, 'sensor_address' => $child,
-                'classname' => \Tchoblond59\SSRelay\Models\SSRelay::class,
+                'device_type' => \Tchoblond59\SSRelay\SSRelayPlugin::TYPE,
             ]);
             $widget = [
                 'dashboard_id' => $child === 1 ? $target : $board(),

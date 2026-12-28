@@ -49,7 +49,7 @@ final class AuthorizeDeviceSettings
         }
 
         if ($type !== null) {
-            $name = \App\Sensor::findOrFail($sensor)->classname;
+            $name = \App\Sensor::findOrFail($sensor)->device_type;
             $devices = app(\App\Devices\DeviceRegistry::class);
             abort_unless($devices->supports($name) && $devices->type($name) === $type, 404);
         }

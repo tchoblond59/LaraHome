@@ -23,7 +23,7 @@ final class WidgetData
             return 'unknown';
         }
         try {
-            return $this->devices->widget($sensor->classname)?->id ?? 'unknown';
+            return $this->devices->widget($sensor->device_type)?->id ?? 'unknown';
         } catch (\OutOfBoundsException) {
             return 'unknown';
         }
@@ -31,13 +31,13 @@ final class WidgetData
 
     public function collect(Collection $widgets): Collection
     {
-        $native = $widgets->filter(fn (Widget $w) => $w->sensor && $this->devices->supports($w->sensor->classname)
-            && $this->devices->widget($w->sensor->classname));
+        $native = $widgets->filter(fn (Widget $w) => $w->sensor && $this->devices->supports($w->sensor->device_type)
+            && $this->devices->widget($w->sensor->device_type));
         $disabled = $native->isEmpty() ? [] : Plugin::where('enable', false)->pluck('composer_name')->all();
-        $sources = $native->toBase()->groupBy(fn (Widget $w) => $this->devices->readingsLoader($w->sensor->classname) ?? 'mqtt');
+        $sources = $native->toBase()->groupBy(fn (Widget $w) => $this->devices->readingsLoader($w->sensor->device_type) ?? 'mqtt');
         $snapshots = [];
         foreach ($sources->except('mqtt') as $loader => $widgetsOfType) {
-            $snapshots[$loader] = $loader::readings($widgetsOfType->pluck('sensor_id')->unique());
+            $snapshots[$loader] = collect($loader::readings($widgetsOfType->pluck('sensor_id')->unique()->values()->all()));
         }
         $nodes = $sources->get('mqtt', collect())->pluck('sensor.node_address')->unique();
         $snapshots['mqtt'] = $nodes->isEmpty() ? collect() : SensorState::where('command', 1)->whereIn('node_address', $nodes)
@@ -60,13 +60,13 @@ final class WidgetData
     private function nativeWidget(Widget $widget, array $snapshots, array $disabled): array
     {
         $sensor = $widget->sensor;
-        $type = $this->devices->type($sensor->classname);
+        $type = $this->devices->type($sensor->device_type);
         $definition = $this->devices->widget($type);
         $loader = $this->devices->readingsLoader($type) ?? 'mqtt';
         $device = $this->devices->resolve($sensor, $snapshots[$loader]);
         $state = $device instanceof HasState ? $device->state() : null;
         $enabled = ! in_array(explode(':', $type)[0], $disabled, true);
-        $settings = 'settings.'.$type;
+        $settings = $this->devices->settingsRoute($type);
         $values = $state?->state ?? [];
         $value = match ($definition->component) {
             'energy' => $values['kwh'] ?? null,
@@ -87,7 +87,7 @@ final class WidgetData
             'humidity' => $values['humidity'] ?? null,
             'description' => $values['description'] ?? $state?->lastSeen?->format('d/m/Y H:i'),
             'actions' => $enabled ? array_values(array_map(fn ($action) => $action->definition(), DeviceActions::forDevice($device))) : [],
-            'settings' => $enabled && $widget->id && Route::has($settings) ? route($settings, ['id' => $widget->id], false) : null,
+            'settings' => $enabled && $widget->id && $settings && Route::has($settings) ? route($settings, ['id' => $widget->id], false) : null,
         ];
     }
 }

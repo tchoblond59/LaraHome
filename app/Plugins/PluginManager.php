@@ -30,6 +30,27 @@ final class PluginManager
         return $this->plugins;
     }
 
+    public function deviceOptions(): array
+    {
+        $options = [];
+        foreach (Plugin::where('enable', true)->pluck('composer_name') as $id) {
+            $plugin = $this->plugins[$id] ?? null;
+            if (! $plugin) {
+                continue;
+            }
+
+            $types = $plugin->devices();
+            foreach (array_keys($types) as $type) {
+                $options[] = [
+                    'device_type' => $id.':'.$type,
+                    'name' => $plugin->definition()->name.(count($types) > 1 ? ' · '.$type : ''),
+                ];
+            }
+        }
+
+        return $options;
+    }
+
     public function discover(): int
     {
         $count = 0;
@@ -38,17 +59,7 @@ final class PluginManager
                 continue;
             }
 
-            $path = InstalledVersions::getInstallPath($package);
-            $metadata = json_decode(file_get_contents($path.'/composer.json'), true, flags: JSON_THROW_ON_ERROR);
-            $definition = $plugin->definition();
-            $row = Plugin::firstOrCreate(['composer_name' => $package], [
-                'name' => $definition->name,
-                'description' => $definition->description ?: ($metadata['description'] ?? $definition->name),
-                'provider' => $metadata['extra']['laravel']['providers'][0] ?? '',
-                'widget_class_name' => $plugin instanceof LegacyPlugin ? $plugin->model : $package.':'.array_key_first($plugin->devices()),
-                'url' => $metadata['homepage'] ?? '',
-                'enable' => false,
-            ]);
+            $row = Plugin::firstOrCreate(['composer_name' => $package], ['enable' => false]);
             $count += (int) $row->wasRecentlyCreated;
         }
 

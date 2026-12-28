@@ -25,7 +25,7 @@ class WidgetLayoutTest extends TestCase
         $other = DB::table('dashboards')->insertGetId(['name' => 'Garage', 'user_id' => $user->id]);
         $sensor = Sensor::create([
             'name' => 'Relay', 'node_address' => 3, 'sensor_address' => 1,
-            'classname' => \Tchoblond59\SSRelay\Models\SSRelay::class,
+            'device_type' => \Tchoblond59\SSRelay\SSRelayPlugin::TYPE,
         ]);
         $insert = fn ($board) => DB::table('widgets')->insertGetId([
             'dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => 'Switch',

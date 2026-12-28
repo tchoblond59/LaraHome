@@ -6,13 +6,13 @@ use App\Plugin;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use LaraHome\Contracts\Actions\ActionInterface;
+use LaraHome\Contracts\Actions\SupportsPreview;
 use LaraHome\Contracts\Data\ActionDefinition;
 use LaraHome\Contracts\Data\CommandResult;
 use LaraHome\Contracts\Enums\CommandStatus;
 
 /** A plugin supplies separate callbacks for local preview and live execution. */
-final readonly class DashboardAction implements ActionInterface
+final readonly class DashboardAction implements SupportsPreview
 {
     public function __construct(
         private string $package,
@@ -37,7 +37,7 @@ final readonly class DashboardAction implements ActionInterface
         }
     }
 
-    public function preview(array $parameters): array
+    public function preview(array $parameters = []): array
     {
         $this->validate($parameters);
 
