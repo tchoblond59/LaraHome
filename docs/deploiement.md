@@ -8,7 +8,7 @@ Le lanceur [bin/deploy](../bin/deploy) construit une archive depuis un commit Gi
 
 Adapter le préfixe PHP dans [ansible/vars.yml](../ansible/vars.yml) à l’installation du serveur. Le playbook exige les binaires CLI et FPM de la même version, au moins 8.5.12 et strictement inférieure à 8.6. Il ne compile pas PHP et ne remplace ni le PHP par défaut ni les pools des autres sites.
 
-L’installation de PHP 8.5 est compilée depuis les sources et ne reçoit pas les mises à jour APT. Prévoir les correctifs PHP et une migration vers un système maintenu. Pour changer de version, installer le nouveau préfixe séparément, adapter `php_prefix` dans [vars.yml](../ansible/vars.yml) et relancer `bin/deploy check` avant tout déploiement. Le service générique `php85-custom-fpm` utilise `/run/php85-custom/www.sock`. Le service dédié `larahome-fpm` est distinct et sera géré par le playbook lors du déploiement.
+Si PHP est compilé depuis les sources, prévoir une procédure de mise à jour des correctifs. Pour changer de version, installer le nouveau préfixe séparément, adapter `php_prefix` dans [vars.yml](../ansible/vars.yml) et relancer `bin/deploy check`. Le playbook gère le service dédié `larahome-fpm`.
 
 - Adapter `php_prefix` à l’installation dédiée. Vérifier PDO MySQL, mbstring, curl, XML, DOM, intl, OpenSSL, fileinfo, bcmath, zip et pcntl en CLI. Le serveur doit aussi fournir Nginx avec TLS valide, systemd, cron, Python 3, runuser, curl, gzip, tar et mysqldump. Le compte SQL doit pouvoir sauvegarder la base, les routines, les événements et les déclencheurs, puis appliquer les migrations. La reprise de [sensor_states](domotique.md#état-courant-et-historique) demande le droit SQL `TRIGGER` sur `messages`. Vérifier les restrictions liées au journal binaire MySQL et prévoir le temps de lecture de l’historique lors de la création des états et de la reprise des batteries. Appliquer les migrations avant de redémarrer les plugins. Contrôler les deux déclencheurs de `messages` après restauration.
 - Conserver le compte système `larahome`, le groupe Nginx `www-data`, le lien `current` vers une version dans `releases`, et les répertoires `shared/storage` et `shared/public/uploads`. Vérifier l’espace disponible pour une nouvelle version, une sauvegarde et les anciennes versions.
@@ -16,6 +16,8 @@ L’installation de PHP 8.5 est compilée depuis les sources et ne reçoit pas l
 - Vérifier le pont MySensors/MQTT, les processus PM2 et les autres producteurs de messages avant la fenêtre de maintenance. Le playbook gère le site, son cron, PHP-FPM, Reverb et le récepteur MQTT. Mosquitto reste indépendant. Les exemples utilisent `QUEUE_DRIVER=sync`. Prévoir un worker séparé si ce choix change.
 
 ## Préparer le poste de déploiement
+
+L’inventaire réel reste sur le poste de déploiement. Si vous utilisiez une version qui suivait ce fichier dans Git, sauvegardez-le hors du dépôt avant la mise à jour. Reportez ensuite vos paramètres dans le nouvel inventaire local. Le groupe `production` doit viser le serveur choisi. Le nom SSH `ansible_host` peut différer du domaine HTTPS `site_domain`. Ce dernier détermine aussi le répertoire du site et le nom du vhost.
 
 Utiliser Node 24, npm, Git, Docker, Composer 2 au format PHAR, SSH avec empreinte connue et Ansible. Vérifier la compatibilité entre Ansible et la version de Python de la cible. La connexion SSH de l’exemple utilise root pour gérer les services. Les commandes Laravel et la lecture des secrets applicatifs sont exécutées avec le compte du site.
 

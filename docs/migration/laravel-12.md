@@ -1,6 +1,6 @@
 # Préparation de la migration de LaraHome vers Laravel 12
 
-État au 22 octobre 2026. Dépôt récupéré dans `$HOME/Dev/LaraHome`, référence initiale `3c7a849` (`fix scenario widget ui`). Cet audit initial est conservé comme référence. La migration est désormais réalisée ; consulter `progress.md` pour les versions, changements et résultats effectifs. Cible proposée : dernière révision Laravel 12 compatible avec PHP 8.5.12 ou une révision corrective ultérieure, après résolution et tests de toutes les dépendances.
+État au 22 octobre 2026. Référence initiale `3c7a849` (`fix scenario widget ui`). Cet audit initial est conservé comme référence. La migration est désormais réalisée ; consulter `progress.md` pour les versions, changements et résultats effectifs. Cible proposée : dernière révision Laravel 12 compatible avec PHP 8.5.12 ou une révision corrective ultérieure, après résolution et tests de toutes les dépendances.
 
 ## Correctif PHP prioritaire
 

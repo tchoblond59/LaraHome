@@ -82,7 +82,7 @@ La commande historique [larahome:install](../app/Console/Commands/LarahomeComman
 Utiliser une archive fiable, conservée hors du dépôt. Le fichier doit contenir les tables de l’application sans instruction `USE` ou `CREATE DATABASE` redirigeant l’import. Contrôler son empreinte si elle est fournie. Le volume cible doit être **vide**. MariaDB ne réapplique pas les identifiants de création sur un volume déjà initialisé.
 
 ```bash
-export LH_DUMP="$HOME/Backups/LaraHome/ma-sauvegarde.sql.gz"
+export LH_DUMP="/chemin/vers/sauvegarde.sql.gz"
 (
   set -euo pipefail
   gzip -t "$LH_DUMP"
