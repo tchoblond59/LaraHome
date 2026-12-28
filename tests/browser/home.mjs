@@ -1,0 +1,80 @@
+import { chromium } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const root = 'public/build/'
+const manifest = JSON.parse(await readFile(root + 'manifest.json', 'utf8'))
+const entry = manifest['resources/js/main.ts']
+const data = {
+  component: 'Home', url: '/', version: 'test',
+  props: {
+    userName: 'Camille', csrf: 'test', errors: {},
+    dashboards: ['Maison', 'Jardin'].map((name, id) => ({ id, name, widgets_count: 8, scenario_widgets_count: 1 })),
+  },
+}
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.route('**/*', async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.startsWith('/build/assets/')) return route.fulfill({ path: 'public' + path })
+    if (path !== '/') return route.abort()
+    await route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <link rel="stylesheet" href="/build/${entry.css[0]}">
+      <script type="application/json" data-page="app">${JSON.stringify(data)}</script>
+      <div id="app"></div><script type="module" src="/build/${entry.file}"></script>` })
+  })
+  await page.goto('http://localhost/')
+  await page.getByText('Maison', { exact: true }).waitFor({ timeout: 5000 })
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.getByText('Nouveau tableau').click()
+    await page.getByLabel('Nom du tableau').fill('Cuisine')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.getByText('Annuler').click()
+  }
+  data.component = 'Dashboard'
+  data.props = {
+    ...data.props, board: { id: 1, name: 'Maison' }, preview: true,
+    scenes: [], scenarios: [], sensors: [],
+    widgets: [1, 2, 3].map(id => ({
+      id, sensorId: id, name: 'Lampe ' + id, kind: 'light', mode: 'auto', value: 50,
+      width: 1, height: 1, icon: null, color: null,
+    })),
+  }
+  await page.setViewportSize({ width: 1366, height: 960 })
+  await page.reload()
+  await page.getByText('Modifier', { exact: true }).click()
+  const cells = page.locator('.cell')
+  async function drag(selector, dx, dy) {
+    const handle = page.locator(selector).first()
+    await handle.scrollIntoViewIfNeeded()
+    const { x, y, width, height } = await handle.boundingBox()
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, { steps: 10 })
+    await page.mouse.up()
+  }
+  await drag('.tools .handle', 310, 0)
+  assert.equal(await cells.first().getAttribute('data-widget'), '2')
+  await drag('.resize-grip', 250, 190)
+  await page.getByRole('button', { name: 'Personnaliser Lampe 2' }).click()
+  await page.getByRole('button', { name: 'Soleil', exact: true }).click()
+  await page.getByRole('button', { name: 'Couleur Indigo' }).click()
+  await page.getByText('Appliquer', { exact: true }).click()
+  assert.equal(await cells.first().locator('.custom-icon').count(), 1)
+  assert.deepEqual(await cells.first().evaluate(el => [
+    el.style.getPropertyValue('--width'), el.style.getPropertyValue('--height'),
+    el.querySelector('article').style.getPropertyValue('--accent'),
+  ]), ['2', '2', '#486ad9'])
+  await page.setViewportSize({ width: 360, height: 800 })
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.getByText('Annuler', { exact: true }).click()
+  assert.equal(await cells.first().getAttribute('data-widget'), '1')
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

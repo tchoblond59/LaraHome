@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Devices\DeviceRegistry;
 use App\MSCommand;
 use App\ScheduledMSCommands;
 use App\SensorFactory;
@@ -23,15 +24,19 @@ class SensorController extends Controller
         return view('sensors.add')->with(['plugins' => $plugins]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, DeviceRegistry $devices)
     {
         $this->authorize('create', Sensor::class);
-        $this->validate($request, ['name' => 'required',
+        $validated = $this->validate($request, ['name' => 'required',
             'node_address' => 'required',
             'sensor_address' => 'required',
-            'classname' => 'required'
+            'classname' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($devices) {
+                if (!$devices->supportsLegacyClass($value)) {
+                    $fail('Unknown sensor plugin.');
+                }
+            }],
         ]);
-        Sensor::create($request->all());
+        Sensor::create($validated);
         return redirect()->back();
     }
 
@@ -79,6 +84,7 @@ class SensorController extends Controller
     {
         $sensor = Sensor::findOrFail($id);
         $this->authorize('delete', $sensor);
+        $plugin = SensorFactory::create($sensor->classname, $sensor->id);
         $ms_commands = MSCommand::where('sensor_id', '=', $id)->get();
         foreach ($ms_commands as $command)
         {
@@ -87,7 +93,6 @@ class SensorController extends Controller
         }
         DB::table('mscommands')->where('sensor_id', '=', $id)->delete();
         Widget::where('sensor_id', '=', $id)->delete();
-        $plugin = SensorFactory::create($sensor->classname, $sensor->id);
         $plugin->onDelete();
         $sensor->destroy($sensor->id);
         return redirect()->back();

@@ -10,9 +10,16 @@
     "minimum-stability": "stable",
     "require": {
         "php": "~8.5.12",
+        "doctrine/dbal": "^3.0",
+        "inertiajs/inertia-laravel": "^3.0",
         "jwilsson/spotify-web-api-php": "^6.0",
+        "larahome/contracts": "dev-main",
         "laravel/framework": "^13.0",
+        "laravel/legacy-factories": "^1.0",
         "laravel/tinker": "^3.0",
+        "laravel/ui": "^4.0",
+        "nesbot/carbon": "^3.0",
+        "php-mqtt/client": "^2.3",
         "predis/predis": "^3.0",
         "spatie/eloquent-sortable": "^5.0",
         "spatie/laravel-permission": "^7.0",
@@ -23,12 +30,7 @@
         "tchoblond59/ssrollershutter": "dev-master",
         "tchoblond59/sstemp": "dev-master",
         "ugowarembourg/compteurcycle": "dev-master",
-        "xzaero/netatmo-api": "dev-master",
-        "nesbot/carbon": "^3.0",
-        "laravel/ui": "^4.0",
-        "laravel/legacy-factories": "^1.0",
-        "doctrine/dbal": "^3.0",
-        "php-mqtt/client": "^2.3"
+        "xzaero/netatmo-api": "dev-master"
     },
     "require-dev": {
         "fruitcake/laravel-debugbar": "^4.0",
@@ -73,6 +75,7 @@
             "type": "path",
             "url": "local-plugins/*",
             "options": {
+                "versions": {"larahome/contracts": "dev-main"},
                 "symlink": false
             }
         }

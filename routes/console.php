@@ -16,3 +16,11 @@ use Illuminate\Foundation\Inspiring;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->describe('Display an inspiring quote');
+
+Artisan::command('larahome:plugins:list', function (\App\Plugins\PluginManager $plugins) {
+    $rows = [];
+    foreach ($plugins->all() as $id => $plugin) {
+        $rows[] = [$id, $plugin->definition()->name, implode(', ', array_keys($plugin->devices()))];
+    }
+    $this->table(['Package', 'Name', 'Device types'], $rows);
+})->describe('List registered LaraHome plugins and their device types');

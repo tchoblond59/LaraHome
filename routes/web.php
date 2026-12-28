@@ -22,6 +22,10 @@ Route::get('/error/{code}', function($code){
     Route::post('/api/{api_id}', 'HomeController@api');
     Route::get('/dashboard/show/{id}', 'DashboardController@show')->name('dashboard');
 
+    Route::put('/dashboard/{id}/layout', 'DashboardController@layout')->name('dashboard.layout');
+    Route::post('/dashboard/{id}/widget/{widget}/action', 'DashboardActionController@widget');
+    Route::post('/dashboard/{id}/scenario/{scene}/play', 'DashboardActionController@scene');
+
     Route::get('/dashboard/create', 'DashboardController@create');
     Route::post('/dashboard/create', 'DashboardController@store');
     Route::post('/dashboard/addwidget/{id}', 'DashboardController@addWidget');

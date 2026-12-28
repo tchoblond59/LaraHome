@@ -61,6 +61,7 @@ class ModernIntegrationsTest extends TestCase
     public function testAutomaticLightShutdownHonoursElapsedTime()
     {
         Carbon::setTestNow(Carbon::parse('2026-10-22 12:00:00'));
+        config(['plugins.legacy.tests/light' => ['light', RecordingLight::class]]);
         $expiredId = null;
         foreach ([31, 29, null] as $minutes) {
             $sensor = Sensor::create(['node_address' => $minutes ?? 99, 'sensor_address' => 1, 'name' => 'Test light', 'classname' => RecordingLight::class]);

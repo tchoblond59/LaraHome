@@ -3,165 +3,121 @@
 namespace App\Http\Controllers;
 
 use App\Dashboard;
+use App\Dashboards\WidgetData;
+use App\Dashboards\WidgetLayout;
+use Illuminate\Validation\Rule;
 use App\Scenario;
-use App\ScenarioWidget;
 use App\Sensor;
 use App\Widget;
 use Illuminate\Http\Request;
-use App\SensorFactory;
-use Auth;
-use App\Mqtt\MqttSender;
-use App\Mqtt\MSMessage;
+use Inertia\Inertia;
+
 class DashboardController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    private $css_links = [];
-    private $js_links = [];
-
     public function __construct()
     {
         $this->middleware('auth');
     }
 
-    public function show($id)
+    private function board(int $id): Dashboard
     {
         $dashboard = Dashboard::findOrFail($id);
         $this->authorize('show', $dashboard);
-        $widgets = [];
-        //Loading view with assets
-        foreach ($dashboard->widgets as $widget)
-        {
-            $sensor = SensorFactory::create($widget->sensor->classname, $widget->sensor->id);
-            $widgets[] = $sensor->getWidget($widget);
-            foreach ($sensor->getCss() as $cs) {
-                $this->addCss($cs);
-            }
-            foreach ($sensor->getJs() as $js) {
-                $this->addJs($js);
-            }
-        }
 
-        $sensors = Sensor::all();
-        $scenarios = Scenario::all();
-        return view('dashboards.show')->with(['widgets' => $widgets,
-        'dashboard' => $dashboard,
-        'sensors' => $sensors,
-        'scenarios' => $scenarios,
-        'css' => $this->css_links,
-        'js' => $this->js_links]);
+        return $dashboard;
+    }
 
+    public function show(int $id, WidgetData $data, Request $request)
+    {
+        $board = $this->board($id);
+
+        return Inertia::render('Dashboard', [
+            'board' => $board->only('id', 'name'),
+            'userName' => $request->user()->name,
+            'csrf' => csrf_token(),
+            'preview' => config('plugins.preview'),
+            'widgets' => fn () => $data->collect($board->widgets()->with('sensor')
+                ->orderByRaw('position IS NULL')->orderBy('position')->orderBy('id')->get()),
+            'scenes' => fn () => $board->scenarioWidgets()->with('scenario')->get()
+                ->filter(fn ($row) => $row->scenario !== null)
+                ->map(fn ($row) => [
+                    'id' => $row->id, 'scenarioId' => $row->scenario_id,
+                    'name' => $row->scenario->name, 'enabled' => (bool) $row->scenario->enable,
+                ])->values(),
+            'sensors' => fn () => Sensor::orderBy('name')->get(['id', 'name']),
+            'scenarios' => fn () => Scenario::orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function layout(int $id, Request $request, WidgetLayout $layout)
+    {
+        $board = $this->board($id);
+        $data = $request->validate([
+            'widgets' => ['required', 'array', 'list'],
+            'widgets.*' => ['array:id,width,height,icon,color'],
+            'widgets.*.id' => ['required', 'integer:strict', 'distinct'],
+            'widgets.*.width' => ['required', 'integer:strict', 'between:1,4'],
+            'widgets.*.height' => ['required', 'integer:strict', 'between:1,3'],
+            'widgets.*.icon' => ['present', 'nullable', 'string', Rule::in(WidgetLayout::ICONS)],
+            'widgets.*.color' => ['present', 'nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+        ]);
+        $layout->save($board, $data['widgets']);
+
+        return redirect()->route('dashboard', ['id' => $id]);
     }
 
     public function create()
     {
-        return view('dashboards.create');
+        return redirect()->route('home', ['create' => 1]);
     }
 
     public function store(Request $request)
     {
-        $this->validate($request, [
-            'name' => 'required'
-        ]);
-        $dashboard = new Dashboard();
-        $dashboard->name = $request->name;
-        $dashboard->user_id = Auth::id();
-        $dashboard->save();
-        return redirect('/dashboard/show/'.$dashboard->id);
+        $data = $request->validate(['name' => 'required|string|max:191']);
+        $board = new Dashboard();
+        $board->name = $data['name'];
+        $board->user_id = $request->user()->id;
+        $board->save();
+
+        return redirect()->route('home');
     }
 
-    public function addWidget($id, Request $request)
+    public function addWidget(int $id, Request $request)
     {
-        $this->validate($request, [
-        'sensor' => 'required|exists:sensors,id',
-        'name' => 'required']);
-
+        $board = $this->board($id);
+        $data = $request->validate(['sensor' => 'required|integer|exists:sensors,id', 'name' => 'required|string|max:191']);
         $widget = new Widget();
-        $widget->sensor_id = $request->sensor;
-        $widget->dashboard_id = $id;
-        $widget->name = $request->name;
-        $widget->save();
-        return redirect()->back();
+        $widget->sensor_id = $data['sensor'];
+        $widget->name = $data['name'];
+        $board->widgets()->save($widget);
+
+        return back();
     }
 
-    public function deleteWidget($id, Request $request)
+    public function deleteWidget(int $id, Request $request)
     {
-        $this->validate($request, [
-            'widget' => 'required|exists:widgets,id']);
-        //dd($request->toArray());
-        //dd(Auth::id());
+        $board = $this->board($id);
+        $data = $request->validate(['widget' => 'required|integer']);
+        $board->widgets()->findOrFail($data['widget'])->delete();
 
-        $widget= Widget::find($request->widget);
-        $dashboard = $widget->dashboard;
-        if ($dashboard->user_id==Auth::id())
-        {
-            Widget::destroy($request->widget);
-        }
-        else
-        {
-            return redirect()->back()->withErrors(["Error: you have no rights to delete this widget"]);
-        }
-        return redirect()->back();
+        return back();
     }
 
-    public function addScenario($id, Request $request)
+    public function addScenario(int $id, Request $request)
     {
-        $this->validate($request, ['scenario' => 'required|exists:scenarios,id']);
-        $widget = new ScenarioWidget();
-        $widget->scenario_id = $request->scenario;
-        $widget->dashboard_id = $id;
+        $board = $this->board($id);
+        $data = $request->validate(['scenario' => 'required|integer|exists:scenarios,id']);
+        $board->scenarios()->syncWithoutDetaching([$data['scenario']]);
 
-
-        $nb_scenario_widget = ScenarioWidget::where('scenario_id', $request->scenario)
-            ->where('dashboard_id', $id)
-            ->count();
-
-        if($nb_scenario_widget>=1)
-        {
-            return redirect()->back()->withErrors(["Error: Scenario already exists in dashboard"]);
-        }
-        else
-        {
-            $widget->save();
-            return redirect()->back();
-        }
-    }
-    public function deleteScenario($id, Request $request)
-    {
-        $this->validate($request, [
-            'scenario' => 'required|exists:scenario_widgets,id']);
-        //dd($request->toArray());
-        //dd(Auth::id());
-
-        $scenario= ScenarioWidget::find($request->scenario);
-        $dashboard = $scenario->dashboard;
-        if ($dashboard->user_id==Auth::id())
-        {
-            ScenarioWidget::destroy($request->scenario);
-        }
-        else
-        {
-            return redirect()->back()->withErrors(["Error: you have no rights to delete this scenario"]);
-        }
-        return redirect()->back();
+        return back();
     }
 
-    private function addCss($css)
+    public function deleteScenario(int $id, Request $request)
     {
-        if(!in_array($css, $this->css_links) && !empty($css))
-        {
-            $this->css_links[] = $css;
-        }
-    }
+        $board = $this->board($id);
+        $data = $request->validate(['scenario' => 'required|integer']);
+        $board->scenarioWidgets()->findOrFail($data['scenario'])->delete();
 
-    private function addJs($js)
-    {
-        if(!in_array($js, $this->js_links) && !empty($js))
-        {
-            $this->js_links[] = $js;
-        }
+        return back();
     }
 }

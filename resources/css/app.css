@@ -1,0 +1,9 @@
+@import "tailwindcss" source(none);
+@source "../js/Pages";
+@source "../js/Components";
+@theme {
+  --font-sans: 'Manrope Variable', sans-serif;
+}
+body { background: #f5f6f1; color: #163e37; }
+:focus-visible { outline: 3px solid #d87c37; outline-offset: 4px; }
+button:not(:disabled) { cursor: pointer; }

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9e67ff37f289d77d2ff80d27648380d1",
+    "content-hash": "0ecace978447e8b64deb116aaf28eb51",
     "packages": [
         {
             "name": "brick/math",
@@ -1311,6 +1311,78 @@
             "time": "2026-08-24T17:13:02+00:00"
         },
         {
+            "name": "inertiajs/inertia-laravel",
+            "version": "v3.8.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/inertiajs/inertia-laravel.git",
+                "reference": "ee6aa7a7cb0dc384573abec561a96fea4dc64af9"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/inertiajs/inertia-laravel/zipball/ee6aa7a7cb0dc384573abec561a96fea4dc64af9",
+                "reference": "ee6aa7a7cb0dc384573abec561a96fea4dc64af9",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "laravel/framework": "^11.35|^12.0|^13.0",
+                "php": "^8.2.0",
+                "symfony/console": "^7.0|^8.0"
+            },
+            "conflict": {
+                "laravel/boost": "<2.5.0"
+            },
+            "require-dev": {
+                "guzzlehttp/guzzle": "^7.15.2|^8.0",
+                "larastan/larastan": "^3.0",
+                "laravel/pint": "^1.16",
+                "mockery/mockery": "^1.3.3",
+                "orchestra/testbench": "^9.2|^10.0|^11.0",
+                "phpunit/phpunit": "^11.5|^12.0|^13.0"
+            },
+            "suggest": {
+                "ext-pcntl": "Recommended when running the Inertia SSR server via the `inertia:start-ssr` artisan command."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Inertia\\ServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "files": [
+                    "./helpers.php"
+                ],
+                "psr-4": {
+                    "Inertia\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jonathan Reinink",
+                    "email": "jonathan@reinink.ca",
+                    "homepage": "https://reinink.ca"
+                }
+            ],
+            "description": "The Laravel adapter for Inertia.js.",
+            "keywords": [
+                "inertia",
+                "laravel"
+            ],
+            "support": {
+                "issues": "https://github.com/inertiajs/inertia-laravel/issues",
+                "source": "https://github.com/inertiajs/inertia-laravel/tree/v3.8.0"
+            },
+            "time": "2026-11-22T20:06:01+00:00"
+        },
+        {
             "name": "jwilsson/spotify-web-api-php",
             "version": "6.3.1",
             "source": {
@@ -1360,6 +1432,37 @@
                 "source": "https://github.com/jwilsson/spotify-web-api-php/tree/6.3.1"
             },
             "time": "2025-12-06T07:07:13+00:00"
+        },
+        {
+            "name": "larahome/contracts",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "local-plugins/contracts",
+                "reference": "df02d35d8035fe9b603e0fa39acc8ca0edf021cc"
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^12.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "LaraHome\\Contracts\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit --bootstrap vendor/autoload.php tests"
+                ]
+            },
+            "description": "Framework-independent plugin and device contracts for LaraHome.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
         },
         {
             "name": "laravel/framework",
@@ -9780,6 +9883,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "larahome/contracts": 20,
         "tchoblond59/laralight": 20,
         "tchoblond59/sscompteur": 20,
         "tchoblond59/ssmotionsensor": 20,

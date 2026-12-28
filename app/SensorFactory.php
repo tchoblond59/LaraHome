@@ -13,8 +13,7 @@ class SensorFactory
 {
     public static function create($sensorstring, $id=0)
     {
-        $classname = $sensorstring;
-        $sensor = new $classname();
+        $sensor = app(Devices\DeviceRegistry::class)->legacyModel($sensorstring);
         if($id!=0)
             $sensor = $sensor->find($id);
         return $sensor;

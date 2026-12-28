@@ -8,7 +8,7 @@ use App\Mqtt\MSMessage;
 use DebugBar\DebugBar;
 use Illuminate\Http\Request;
 use App\Dashboard;
-use Auth;
+use Inertia\Inertia;
 class HomeController extends Controller
 {
     /**
@@ -26,17 +26,19 @@ class HomeController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $dashboards = Dashboard::where('user_id', '=', Auth::id())->get();
-        if($dashboards->count() == 1)
-        {
-            return redirect()->route('dashboard',['id' => $dashboards->first()->id]);
-        }
-        else
-        {
-            return view('home')->with(['dashboards' => $dashboards]);
-        }
+        $dashboards = Dashboard::where('user_id', $request->user()->id)
+            ->select(['id', 'name'])
+            ->withCount(['widgets', 'scenarioWidgets'])
+            ->orderBy('id')
+            ->get();
+
+        return Inertia::render('Home', [
+            'dashboards' => $dashboards,
+            'csrf' => csrf_token(),
+            'userName' => $request->user()->name,
+        ]);
     }
 
     public function api($api_id, Request $request)

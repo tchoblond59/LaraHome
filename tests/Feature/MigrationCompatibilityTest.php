@@ -38,7 +38,7 @@ class MigrationCompatibilityTest extends TestCase
         $this->post('/login', ['email' => $user->email, 'password' => 'migration-test-password'])
             ->assertStatus(302);
         $this->assertAuthenticatedAs($user);
-        $this->get('/')->assertStatus(200);
+        $this->withoutVite()->get('/')->assertStatus(200);
         $this->assertArrayNotHasKey('password', $user->toArray());
     }
 
