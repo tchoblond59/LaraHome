@@ -8,6 +8,8 @@
     test ! -e .env
     test -d storage/framework
     test -d public/uploads
+    /sbin/runuser -u www-data -- test -r "{{ ansistrano_release_path }}/public/index.php"
+    /sbin/runuser -u www-data -- test -r "{{ ansistrano_release_path }}/public/build/manifest.json"
   args:
     chdir: "{{ ansistrano_release_path }}"
   changed_when: false
