@@ -10,13 +10,14 @@ reverb_port: 8087
 nginx_site: "/etc/nginx/sites-available/{{ domain }}"
 backups: /var/backups/larahome
 lock: /run/lock/larahome-deploy
-services: [larahome-fpm, larahome-reverb]
+services: [larahome-fpm, larahome-reverb, larahome-mqtt]
 managed_files:
   - "{{ nginx_site }}"
   - /etc/cron.d/larahome
   - /etc/larahome-fpm.conf
   - /etc/systemd/system/larahome-fpm.service
   - /etc/systemd/system/larahome-reverb.service
+  - /etc/systemd/system/larahome-mqtt.service
 ansistrano_deploy_to: "{{ site }}"
 ansistrano_deploy_from: "{{ deployment_archive }}"
 ansistrano_deploy_via: copy_unarchive

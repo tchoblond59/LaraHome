@@ -16,7 +16,7 @@
     name: "{{ item }}"
     state: restarted
     enabled: true
-  loop: "{{ services }}"
+  loop: "{{ services | reject('equalto', 'larahome-mqtt') | list }}"
 
 - name: Wait for PHP-FPM
   ansible.builtin.wait_for:
@@ -29,12 +29,25 @@
     port: "{{ reverb_port }}"
     timeout: 15
 
+- name: Stop the old bridge before the first Laravel subscription
+  ansible.builtin.command: "/sbin/runuser -u {{ site_user }} -- /usr/bin/pm2 stop M2L"
+  when: not previous_listener.stat.exists
+  changed_when: true
+
+- name: Run a single MQTT receiver from the active release
+  ansible.builtin.systemd:
+    name: larahome-mqtt
+    enabled: true
+    state: restarted
+
 - name: Adapt the existing virtual host and preserve Certbot directives
   ansible.builtin.replace:
     path: "{{ nginx_site }}"
     regexp: "{{ item.pattern }}"
     replace: "{{ item.value }}"
   loop:
+    - pattern: '(?m)^upstream websocket_dom_groupemaurizi_com\s*\{\s*server 127\.0\.0\.1:6001;\s*\}\s*'
+      value: ''
     - pattern: 'fastcgi_pass unix:[^;]+;'
       value: 'fastcgi_pass unix:{{ socket }};'
     - pattern: 'location /socket\.io\s*\{[^}]*\}'
@@ -78,6 +91,35 @@
     chdir: "{{ ansistrano_release_path }}"
     stdin: "{{ lookup('file', playbook_dir + '/files/check_websocket.py') }}"
   changed_when: false
+
+- name: Check that the current MQTT process handled a live frame
+  ansible.builtin.shell: |
+    set -eu
+    systemctl is-active --quiet larahome-mqtt
+    invocation=$(systemctl show -p InvocationID --value larahome-mqtt)
+    test -n "$invocation"
+    journalctl "_SYSTEMD_INVOCATION_ID=$invocation" -o cat --no-pager | grep -Fx 'First live frame processed'
+  register: mqtt_live
+  until: mqtt_live.rc == 0
+  retries: 48
+  delay: 3
+  changed_when: false
+
+- name: Retire the obsolete LaraHome PM2 jobs and prevent resurrection
+  when: not previous_listener.stat.exists
+  ansible.builtin.shell: |
+    set -eu
+    systemctl disable pm2-larahome
+    /sbin/runuser -u {{ site_user }} -- /usr/bin/pm2 delete echo
+    /sbin/runuser -u {{ site_user }} -- /usr/bin/pm2 delete M2L
+    /sbin/runuser -u {{ site_user }} -- sh -ec '
+      umask 077
+      for f in "$HOME/.pm2/dump.pm2" "$HOME/.pm2/dump.pm2.bak"; do
+        printf "[]\n" > "$f"
+      done'
+    test -z "$(ss -H -ltn 'sport = :6001')"
+    ! pgrep -u {{ site_user }} -x M2L || exit 1
+  changed_when: true
 
 - name: Resume the single scheduler with explicit PHP
   ansible.builtin.copy:

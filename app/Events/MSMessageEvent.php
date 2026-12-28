@@ -2,19 +2,13 @@
 
 namespace App\Events;
 
-use Carbon\Carbon;
-use Illuminate\Broadcasting\Channel;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Broadcasting\PresenceChannel;
-use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use App\Mqtt\MSMessage;
+use Carbon\Carbon;
+use Illuminate\Foundation\Events\Dispatchable;
 
-class MSMessageEvent implements ShouldBroadcast
+class MSMessageEvent
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable;
 
     public $message;
     public $valeur;
@@ -25,16 +19,8 @@ class MSMessageEvent implements ShouldBroadcast
     public $type;
     public $date;
     public $id;
-    /**
-     * Create a new event instance.
-     *
-     * @return void
-     */
-//    public function __construct(MSMessage $message)
-//    {
-//        $this->message = $message;
-//    }
-    public function __construct(MSMessage $message, $id=0)
+
+    public function __construct(MSMessage $message, $id = 0)
     {
         $this->message = $message;
         $this->valeur = $message->getMessage();
@@ -43,16 +29,7 @@ class MSMessageEvent implements ShouldBroadcast
         $this->commande = $message->getCommand();
         $this->ack = $message->getAck();
         $this->type = $message->getType();
-        $this->date= Carbon::now()->format('d/m/Y H:i:s');
+        $this->date = Carbon::now()->format('d/m/Y H:i:s');
         $this->id = $id;
-    }
-    /**
-     * Get the channels the event should broadcast on.
-     *
-     * @return Channel|array
-     */
-    public function broadcastOn()
-    {
-        return new Channel('msmessage-out');
     }
 }

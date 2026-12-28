@@ -65,10 +65,15 @@ flowchart LR
     A -->|Aperçu| S[Simulation locale]
     A -->|Mode connecté| L[Plugin PHP]
     L --> M[MQTT]
-    M --> B[Passerelle externe]
-    B --> H[API Laravel]
-    H --> DB
+    M -->|mysensors-out| B[Artisan mqtt:listen]
+    B --> DB
+    B --> E[MSMessageEvent]
+    E --> P
+    B --> V[Reverb]
+    V -->|Canal privé via Laravel Echo| UI
 ```
+
+En mode connecté, un seul service `larahome-mqtt` reçoit les mesures. Il remplace M2L et son API HTTP. Reverb assure le temps réel avec le client Laravel Echo dans Vue. Voir le [guide MQTT](docs/domotique.md) et le [déploiement](docs/deploiement.md).
 
 Le registre sait résoudre les plugins historiques et les équipements conformes à `larahome/contracts`. Le dashboard dispose aujourd’hui de sept adaptateurs de présentation explicites. Un nouveau type nécessite encore un raccordement côté PHP et Vue. Les contrats et les étapes de ce raccordement sont détaillés dans le [guide des plugins](docs/plugins.md).
 

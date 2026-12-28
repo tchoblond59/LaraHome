@@ -15,15 +15,15 @@ Compose active la synchronisation quand la clé est renseignée. Ouvrir le même
 
 ## Flux et droits
 
-Echo utilise la même origine que la page. Laravel contrôle la session, le jeton CSRF et la permission `show` du tableau via `POST /broadcasting/auth`. Le serveur publie `dashboard.changed` sur `private-dashboard.{id}`. Seule la clé publique est envoyée au navigateur.
+Laravel Echo est le client JavaScript de Reverb. L’ancien serveur Node Laravel Echo Server et Socket.IO sont retirés. Echo utilise la même origine que la page. Laravel contrôle la session, le jeton CSRF et la permission `show` du tableau via `POST /broadcasting/auth`. Le serveur publie `dashboard.changed` sur `private-dashboard.{id}`. Seule la clé publique est envoyée au navigateur.
 
 - En aperçu, une commande ou un scénario diffuse les effets simulés. L’onglet émetteur utilise la réponse HTTP.
-- Les modifications du tableau et les commandes connectées déclenchent une relecture partielle Inertia. Après un message MySensors reçu par l’API, seuls les tableaux contenant le capteur sont avertis. Une commande envoyée ne garantit pas la réponse de l’appareil.
+- Les modifications du tableau et les commandes connectées déclenchent une relecture partielle Inertia. Après un message MySensors reçu par `mqtt:listen`, seuls les tableaux contenant le capteur sont avertis. Une commande envoyée ne garantit pas la réponse de l’appareil.
 - Vue regroupe les notifications pendant 200 ms et reporte la relecture pendant l’édition. À la reconnexion, il relit les widgets et scénarios. Si Reverb est indisponible, utiliser l’actualisation manuelle.
-- Un plugin qui modifie un état en dehors de l’API peut appeler `app(\App\Dashboards\DashboardRealtime::class)->reading($node, $child)` après validation de la transaction.
+- Un plugin qui modifie un état en dehors du récepteur MQTT peut appeler `app(\App\Dashboards\DashboardRealtime::class)->reading($node, $child)` après validation de la transaction.
 
 ## Serveur connecté
 
-Activer `DASHBOARD_REALTIME=true` et définir les identifiants Reverb sur Laravel et le serveur WebSocket. Configurer `REVERB_HOST`, `REVERB_PORT` et `REVERB_SCHEME` pour la liaison interne depuis Laravel. Renseigner `REVERB_ALLOWED_ORIGINS` avec les noms d’hôtes autorisés séparés par des virgules sans espaces. Conserver un pilote par défaut distinct pour les anciens événements publics des plugins.
+Activer `DASHBOARD_REALTIME=true` et définir les identifiants Reverb sur Laravel et le serveur WebSocket. Configurer `REVERB_HOST`, `REVERB_PORT` et `REVERB_SCHEME` pour la liaison interne depuis Laravel. Renseigner `REVERB_ALLOWED_ORIGINS` avec les noms d’hôtes autorisés séparés par des virgules sans espaces. Garder `BROADCAST_DRIVER="null"` pour les anciens événements publics des plugins.
 
 Superviser `php artisan reverb:start` avec PHP CLI et pcntl. Terminer TLS sur le proxy et transmettre les connexions WebSocket de `/app/` à Reverb avec les en-têtes Upgrade et Connection. Garder `/apps/` sur le réseau interne. Voir [l’exemple Nginx local](../tools/preview/nginx.conf). Redémarrer Reverb après chaque changement de configuration. Les publications du tableau sont synchrones et ne nécessitent aucun worker.

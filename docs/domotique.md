@@ -4,11 +4,24 @@
 
 ## Réception MySensors
 
-Les équipements sont identifiés par leur adresse de nœud et celle du capteur enfant. Une passerelle externe telle que M2L relaie les messages vers `POST /api/{api_id}`. La route est déclarée dans [routes/web.php](../routes/web.php). Le fichier Compose de prévisualisation ne démarre pas de passerelle.
+[mqtt:listen](../app/Console/Commands/MqttListen.php) reçoit directement les trames MySensors. Configurer le courtier dans `.env` et limiter le compte MQTT à la lecture des retours et à la publication des commandes. Le transport actuel est MQTT sans TLS, à réserver à un réseau protégé. En aperçu, la commande refuse de se connecter.
 
-Le contrôleur compare `api_id` à `EVENT_API_ID` et le champ `api_key` à `EVENT_API_KEY`. Les deux secrets doivent être configurés et non vides. Les champs du message sont `node_id`, `child_sensor_id`, `command`, `ack`, `type` et `payload`. La route est exemptée de CSRF pour permettre la communication entre services. Garder les secrets hors du dépôt et protéger le transport et les journaux côté serveur.
+```dotenv
+MQTT_INCOMING_TOPIC=mysensors-out
+MQTT_TOPIC=mysensors-in
+```
 
-Après authentification, [HomeController::api](../app/Http/Controllers/HomeController.php) enregistre une ligne dans `messages` et déclenche [MSMessageEvent](../app/Events/MSMessageEvent.php). Les listeners des plugins peuvent ensuite actualiser leurs tables ou déclencher une action. Le dashboard lit les données sauvegardées. Il n’ouvre pas de connexion directe au broker.
+Donner des préfixes distincts sans joker ni barre finale. Par exemple, `mysensors-out/12/3/1/0/0` avec la valeur `23` indique une mesure du nœud 12, enfant 3. Le [récepteur](../app/Mqtt/MySensorsReceiver.php) vérifie les cinq champs, accepte une valeur UTF-8 de 255 caractères maximum et ignore les trames retenues reçues à l’abonnement. Les valeurs vides et `0` restent distinctes.
+
+```bash
+php artisan mqtt:listen --probe
+# Uniquement si aucun autre récepteur ne traite déjà ces mesures
+php artisan mqtt:listen
+```
+
+La sonde attend jusqu’à 120 secondes une trame valide en direct, sans écriture ni action. Le service normal enregistre chaque trame dans `messages`, émet [MSMessageEvent](../app/Events/MSMessageEvent.php) localement pour les plugins puis avertit les tableaux concernés via Reverb. L’ancienne route `POST /api/{api_id}` est supprimée. Arrêter M2L et tout autre consommateur qui alimenterait la même base. Un verrou dans le stockage partagé empêche deux récepteurs Laravel simultanés sur le même serveur.
+
+L’abonnement utilise QoS 0 et une session propre. Une mesure émise pendant une interruption peut être perdue. Le service systemd se relance après cinq secondes en cas de déconnexion. Une erreur de traitement est journalisée sans la valeur du capteur et sans nouvelle tentative automatique pour éviter de répéter une action. Redémarrer le service après modification du code ou du fichier `.env`.
 
 ## Publication MQTT
 
@@ -25,8 +38,8 @@ La charge utile voyage séparément. Le client actuel publie en QoS 0 sans réte
 | `MQTT_IP`, `MQTT_PORT` | Hôte et port du broker |
 | `MQTT_USERNAME`, `MQTT_PASSWORD` | Authentification lue par [config/mqtt.php](../config/mqtt.php) |
 | `MQTT_TOPIC` | Préfixe de publication |
-| `EVENT_API_ID`, `EVENT_API_KEY` | Identification de la passerelle entrante |
-| `BROADCAST_DRIVER` | Diffusion des événements Laravel historiques |
+| `MQTT_INCOMING_TOPIC` | Préfixe de réception MySensors |
+| `BROADCAST_DRIVER` | Garder `"null"` pour les événements publics historiques. Reverb est sélectionné explicitement pour les tableaux privés. |
 | `QUEUE_DRIVER` | Connexion de file d’attente configurée dans ce projet |
 | `SPOTIFY_KEY`, `SPOTIFY_SECRET`, `SPOTIFY_REDIRECT_URI` | Intégration Spotify optionnelle |
 | `LARAHOME_PREVIEW` | Simulation des nouvelles actions de tableau |

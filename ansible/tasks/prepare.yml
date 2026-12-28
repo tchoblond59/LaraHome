@@ -37,6 +37,17 @@
   changed_when: false
   no_log: true
 
+- name: Verify live MySensors traffic without writing or triggering plugins
+  ansible.builtin.command:
+    argv: [/sbin/runuser, -u, "{{ site_user }}", --, /usr/bin/timeout, "145", "{{ php }}", artisan, "mqtt:listen", --probe]
+    chdir: "{{ ansistrano_release_path }}"
+  changed_when: false
+
+- name: Detect the one-time migration from the LaraHome PM2 account
+  ansible.builtin.stat:
+    path: "{{ previous_release }}/app/Console/Commands/MqttListen.php"
+  register: previous_listener
+
 - name: Back up the release target and server configuration outside the web root
   ansible.builtin.shell: |
     set -eu
@@ -67,6 +78,29 @@
     executable: /bin/bash
     chdir: "{{ ansistrano_release_path }}"
     stdin: "{{ lookup('file', playbook_dir + '/files/dump.php') }}"
+  changed_when: true
+  no_log: true
+
+- name: Save only the verified legacy pair for rollback before retiring PM2
+  when: not previous_listener.stat.exists
+  ansible.builtin.shell: |
+    set -euo pipefail
+    umask 077
+    cd "{{ snapshot }}"
+    pm2_lh() { (cd /home/{{ site_user }} && /sbin/runuser -u {{ site_user }} -- /usr/bin/pm2 "$@"); }
+    pm2_lh jlist | python3 -c '
+    import json,sys
+    apps=json.load(sys.stdin)
+    expected={"M2L":"/usr/local/bin/M2L","echo":"/usr/bin/laravel-echo-server"}
+    if len(apps)!=2 or {a["name"]:a["pm2_env"]["pm_exec_path"] for a in apps}!=expected or any(a["pm2_env"]["status"]!="online" for a in apps):
+        sys.exit("Unexpected PM2 configuration")'
+    pm2_lh save
+    /sbin/runuser -u {{ site_user }} -- cat /home/{{ site_user }}/.pm2/dump.pm2 > legacy.json
+    python3 -c 'import json,sys; sys.exit(sorted(p["name"] for p in json.load(open("legacy.json"))) != ["M2L","echo"])'
+    if systemctl is-enabled --quiet pm2-larahome; then touch pm2.enabled; fi
+    touch legacy.ready
+  args:
+    executable: /bin/bash
   changed_when: true
   no_log: true
 

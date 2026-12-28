@@ -37,6 +37,10 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(values['DB_PASSWORD'], '"a=b # c"')
         self.assertEqual(values['APP_DEBUG'], 'false')
         self.assertEqual(values['MQTT_USERNAME'], 'legacy')
+        self.assertNotIn('EVENT_API_KEY', values)
+        self.assertNotIn('EVENT_API_ID', values)
+        self.assertEqual(values['MQTT_INCOMING_TOPIC'], 'mysensors-out')
+        self.assertEqual(values['BROADCAST_DRIVER'], '"null"')
         self.assertEqual(len(values['REVERB_APP_SECRET']), 64)
 
     def test_rejects_missing_key_and_existing_destination(self):

@@ -1,0 +1,17 @@
+[Unit]
+Description=LaraHome MySensors MQTT receiver
+After=network-online.target larahome-reverb.service
+
+[Service]
+User={{ site_user }}
+Group={{ site_user }}
+WorkingDirectory={{ site }}/current
+ExecStart={{ php }} artisan mqtt:listen --no-interaction
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

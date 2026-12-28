@@ -12,10 +12,11 @@ for line in lines:
     match = re.match(r'^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=(.*)$', line)
     if match:
         values[match[1]] = match[2].strip()
-for key in ('APP_KEY', 'DB_DATABASE', 'DB_USERNAME', 'EVENT_API_ID', 'EVENT_API_KEY'):
+for key in ('APP_KEY', 'DB_DATABASE', 'DB_USERNAME'):
     if not values.get(key, '').strip("'\""):
         raise SystemExit('Missing production variable: ' + key)
 updates = {
+    'BROADCAST_DRIVER': '"null"', 'MQTT_INCOMING_TOPIC': values.get('MQTT_INCOMING_TOPIC') or 'mysensors-out',
     'APP_ENV': 'production', 'APP_DEBUG': 'false', 'APP_URL': 'https://' + domain,
     'LARAHOME_PREVIEW': 'false', 'SESSION_SECURE_COOKIE': 'true',
     'DASHBOARD_REALTIME': 'true', 'REVERB_HOST': '127.0.0.1',
@@ -26,7 +27,7 @@ updates = {
 }
 if values.get('MQTT_USERNAME') or values.get('MQTT_USER'):
     updates['MQTT_USERNAME'] = values.get('MQTT_USERNAME') or values['MQTT_USER']
-pattern = re.compile(r'^\s*(?:export\s+)?(' + '|'.join(updates) + r')\s*=')
+pattern = re.compile(r'^\s*(?:export\s+)?(' + '|'.join([*updates, 'EVENT_API_ID', 'EVENT_API_KEY']) + r')\s*=')
 output = [line for line in lines if not pattern.match(line)]
 output.extend(key + '=' + value for key, value in updates.items())
 os.umask(0o077)

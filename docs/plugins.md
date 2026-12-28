@@ -44,7 +44,7 @@ Le catalogue HTTP distant et l’installation de paquets depuis le navigateur on
 | `tchoblond59/sscompteur` | `meter` | Somme des kWh depuis le début du mois |
 | `ugowarembourg/compteurcycle` | `counter` | Nombre de cycles et état de porte |
 
-Netatmo est une dépendance d’intégration distincte. La passerelle MQTT vers l’API de LaraHome est externe au registre.
+Netatmo est une dépendance d’intégration distincte. Le processus `mqtt:listen` émet `MSMessageEvent` localement. Les listeners tournent sans session HTTP dans un processus persistant. Éviter les états statiques et les traitements bloquants. Redémarrer `larahome-mqtt` après mise à jour des plugins.
 
 ### Compatibilité des anciens capteurs
 

@@ -176,7 +176,7 @@ class MSMessage
 
     public function __construct($id)
     {
-        $mess = Message::find($id);
+        $mess = $id instanceof Message ? $id : Message::find($id);
         if($mess != null)
         {
             $this->node_id = $mess->node_address;
