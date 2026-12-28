@@ -1,0 +1,14 @@
+[Unit]
+Description=LaraHome dedicated PHP-FPM
+After=network.target
+
+[Service]
+Type=simple
+RuntimeDirectory=larahome-fpm
+ExecStart={{ fpm }} -F -y /etc/larahome-fpm.conf
+Restart=on-failure
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

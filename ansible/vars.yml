@@ -1,0 +1,31 @@
+---
+domain: dom.groupemaurizi.com
+site_user: larahome
+site: "/home/{{ site_user }}/{{ domain }}"
+php_prefix: /opt/php/8.5.12
+php: "{{ php_prefix }}/bin/php"
+fpm: "{{ php_prefix }}/sbin/php-fpm"
+socket: /run/larahome-fpm/larahome85.sock
+reverb_port: 8087
+nginx_site: "/etc/nginx/sites-available/{{ domain }}"
+backups: /var/backups/larahome
+lock: /run/lock/larahome-deploy
+services: [larahome-fpm, larahome-reverb]
+managed_files:
+  - "{{ nginx_site }}"
+  - /etc/cron.d/larahome
+  - /etc/larahome-fpm.conf
+  - /etc/systemd/system/larahome-fpm.service
+  - /etc/systemd/system/larahome-reverb.service
+ansistrano_deploy_to: "{{ site }}"
+ansistrano_deploy_from: "{{ deployment_archive }}"
+ansistrano_deploy_via: copy_unarchive
+ansistrano_release_version: "{{ deployment_version }}"
+ansistrano_keep_releases: 0
+ansistrano_shared_paths: [storage, public/uploads]
+ansistrano_shared_files: []
+ansistrano_unarchive_owner: "{{ site_user }}"
+ansistrano_unarchive_group: "{{ site_user }}"
+ansistrano_allow_anonymous_stats: false
+ansistrano_after_symlink_shared_tasks_file: "{{ playbook_dir }}/tasks/prepare.yml"
+ansistrano_after_symlink_tasks_file: "{{ playbook_dir }}/tasks/activate.yml"

@@ -1,0 +1,101 @@
+---
+- name: Verify the artifact and shared directories before running any code
+  ansible.builtin.shell: |
+    set -eu
+    test "$(cat GIT_REVISION)" = "{{ deployment_revision }}"
+    test -s public/build/manifest.json
+    test -s vendor/autoload.php
+    test ! -e .env
+    test -d storage/framework
+    test -d public/uploads
+  args:
+    chdir: "{{ ansistrano_release_path }}"
+  changed_when: false
+
+- name: Allow the application account to create the private environment
+  ansible.builtin.file:
+    path: "{{ ansistrano_release_path }}"
+    owner: "{{ site_user }}"
+    group: "{{ site_user }}"
+    mode: "0755"
+
+- name: Create a private environment from the active release on Wolverine
+  ansible.builtin.command:
+    argv: [/sbin/runuser, -u, "{{ site_user }}", --, /usr/bin/python3, "-", "{{ previous_release }}/.env", .env, "{{ domain }}", "{{ reverb_port }}"]
+    chdir: "{{ ansistrano_release_path }}"
+    stdin: "{{ lookup('file', playbook_dir + '/files/environment.py') }}"
+  changed_when: true
+  no_log: true
+
+- name: Verify Laravel boots against the production runtime
+  ansible.builtin.command:
+    argv: [/sbin/runuser, -u, "{{ site_user }}", --, "{{ php }}", artisan, "{{ item }}", --no-interaction]
+    chdir: "{{ ansistrano_release_path }}"
+  loop: [package:discover, migrate:status]
+  changed_when: false
+  no_log: true
+
+- name: Back up the release target and server configuration outside the web root
+  ansible.builtin.shell: |
+    set -eu
+    umask 077
+    mkdir -p "{{ snapshot }}"
+    cd "{{ snapshot }}"
+    printf '%s\n' "{{ previous_release }}" > previous
+    cp -L "{{ previous_release }}/.env" environment
+    chmod 0600 environment
+    for path in {{ managed_files | map('quote') | join(' ') }}; do
+      if test -f "$path"; then cp -p "$path" "./${path##*/}"; fi
+    done
+    for unit in {{ services | join(' ') }}; do
+      if systemctl is-active --quiet "$unit"; then touch "$unit.active"; fi
+      if systemctl is-enabled --quiet "$unit"; then touch "$unit.enabled"; fi
+    done
+    touch ready
+  changed_when: true
+
+- name: Back up MySQL as the site account and verify the compressed stream
+  ansible.builtin.shell: |
+    set -euo pipefail
+    umask 077
+    /sbin/runuser -u {{ site_user }} -- {{ php }} | gzip > "{{ snapshot }}/database.sql.gz"
+    gzip -t "{{ snapshot }}/database.sql.gz"
+    gzip -dc "{{ snapshot }}/database.sql.gz" | grep '^CREATE TABLE' > /dev/null
+  args:
+    executable: /bin/bash
+    chdir: "{{ ansistrano_release_path }}"
+    stdin: "{{ lookup('file', playbook_dir + '/files/dump.php') }}"
+  changed_when: true
+  no_log: true
+
+- name: Enable recovery before touching live configuration
+  ansible.builtin.set_fact:
+    recovery_ready: true
+
+- name: Pause the LaraHome schedule during cutover
+  ansible.builtin.copy:
+    content: "# LaraHome deployment in progress\n"
+    dest: /etc/cron.d/larahome
+    mode: '0644'
+
+- name: Hold HTTPS requests during migrations and PHP runtime switch
+  ansible.builtin.replace:
+    path: "{{ nginx_site }}"
+    regexp: '^(\s*listen 443 ssl;.*)$'
+    replace: '\1\n    return 503; # larahome-deploy'
+  register: maintenance
+
+- name: Require a known TLS virtual host
+  ansible.builtin.assert:
+    that: maintenance.changed
+
+- name: Activate maintenance for this site only
+  ansible.builtin.shell: /usr/sbin/nginx -t && systemctl reload nginx
+  changed_when: true
+
+- name: Migrate with the application account
+  ansible.builtin.command:
+    argv: [/sbin/runuser, -u, "{{ site_user }}", --, "{{ php }}", artisan, migrate, --force, --no-interaction]
+    chdir: "{{ ansistrano_release_path }}"
+  changed_when: true
+  no_log: true

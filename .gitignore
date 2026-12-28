@@ -21,3 +21,4 @@ laravel-echo-server.lock
 /phpunit.xml.bak
 
 /public/build/
+/ansible/.roles/

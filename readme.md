@@ -11,6 +11,7 @@ Le projet utilise Laravel 13, PHP 8.5, MariaDB, Vue 3, Inertia 3, TypeScript, Vi
 | Objectif | Guide |
 | --- | --- |
 | Lancer le projet ou restaurer une sauvegarde | [Installation locale et données](docs/installation.md) |
+| Préparer Wolverine, déployer et revenir en arrière | [Ansible et Ansistrano](docs/deploiement.md) |
 | Déplacer, agrandir et personnaliser les cartes | [Utiliser les tableaux](docs/tableaux.md) |
 | Comprendre les plugins ou en ajouter un | [Architecture et exemple PHP](docs/plugins.md) |
 | Développer un widget Vue et tester ses actions | [Frontend et API du dashboard](docs/frontend.md) |

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export ANSIBLE_CONFIG="$PWD/ansible/ansible.cfg"
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+export ANSIBLE_LOCAL_TEMP="$work/ansible"
+play() { ansible-playbook -i ansible/inventory.ini "ansible/$1.yml" "${@:2}"; }
+case ${1:-check} in
+  check) play check; exit ;;
+  rollback) play rollback; exit ;;
+  deploy)
+    play check
+    grep -Eq '^version: .?4[.]4[.]0.?$' ansible/.roles/ansistrano.deploy/meta/.galaxy_install_info 2>/dev/null || {
+      echo 'Install the pinned role with ansible-galaxy role install -r ansible/requirements.yml -p ansible/.roles' >&2
+      exit 1
+    }
+    ;;
+  build) ;;
+  *) echo 'Usage: bin/deploy check | build [ref] | deploy [ref] | rollback' >&2; exit 2 ;;
+esac
+revision=$(git rev-parse --verify --end-of-options "${2:-HEAD}^{commit}")
+version="$(date -u +%Y%m%d%H%M%SZ)-${revision:0:12}"
+mkdir "$work/source"
+git archive "$revision" | tar -xf - -C "$work/source"
+(
+  cd "$work/source"
+  npm ci --no-audit --no-fund
+  npm run build
+  MIGRATION_NETWORK=bridge bash tools/migration/php85 /tmp/composer.phar install \
+    --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader --no-progress
+  bash tools/migration/php85 artisan package:discover
+  bash tools/migration/php85 artisan --version
+  test -s public/build/manifest.json
+  test -s vendor/autoload.php
+  printf '%s\n' "$revision" > GIT_REVISION
+  tar -czf "$work/release.tar.gz" app artisan bootstrap config database local-plugins \
+    public resources/views resources/lang routes vendor composer.json composer.lock GIT_REVISION
+)
+echo "Release $version"
+sha256sum "$work/release.tar.gz"
+if [[ $1 == deploy ]]; then
+  play deploy -e "deployment_archive=$work/release.tar.gz deployment_version=$version deployment_revision=$revision"
+fi

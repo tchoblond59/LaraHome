@@ -1,0 +1,88 @@
+---
+- name: Configure the dedicated runtime
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/templates/{{ item | basename }}.j2"
+    dest: "{{ item }}"
+    mode: '0644'
+  loop: "{{ managed_files[2:] }}"
+
+- name: Validate PHP-FPM configuration
+  ansible.builtin.command: "{{ fpm }} -t -y /etc/larahome-fpm.conf"
+  changed_when: false
+
+- name: Start the dedicated FPM and Reverb processes
+  ansible.builtin.systemd:
+    daemon_reload: true
+    name: "{{ item }}"
+    state: restarted
+    enabled: true
+  loop: "{{ services }}"
+
+- name: Wait for PHP-FPM
+  ansible.builtin.wait_for:
+    path: "{{ socket }}"
+    timeout: 15
+
+- name: Wait for Reverb
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ reverb_port }}"
+    timeout: 15
+
+- name: Adapt the existing virtual host and preserve Certbot directives
+  ansible.builtin.replace:
+    path: "{{ nginx_site }}"
+    regexp: "{{ item.pattern }}"
+    replace: "{{ item.value }}"
+  loop:
+    - pattern: 'fastcgi_pass unix:[^;]+;'
+      value: 'fastcgi_pass unix:{{ socket }};'
+    - pattern: 'location /socket\.io\s*\{[^}]*\}'
+      value: |
+        location ^~ /app/ {
+                proxy_pass http://127.0.0.1:{{ reverb_port }};
+                proxy_http_version 1.1;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection "upgrade";
+                proxy_set_header Host $host;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_read_timeout 120s;
+            }
+    - pattern: '^    return 503; # larahome-deploy\n'
+      value: ''
+
+- name: Validate the updated site and reload Nginx
+  ansible.builtin.shell: |
+    set -eu
+    grep -Fq 'fastcgi_pass unix:{{ socket }};' "{{ nginx_site }}"
+    grep -Fq 'proxy_pass http://127.0.0.1:{{ reverb_port }};' "{{ nginx_site }}"
+    ! grep -q 'larahome-deploy' "{{ nginx_site }}" || exit 1
+    /usr/sbin/nginx -t
+    systemctl reload nginx
+  changed_when: true
+
+- name: Verify the HTTPS login and built JavaScript on the local virtual host
+  ansible.builtin.shell: |
+    set -eu
+    curl -fsS --max-time 10 --resolve {{ domain }}:443:127.0.0.1 https://{{ domain }}/login | grep -q '/build/assets/'
+    systemctl is-active --quiet larahome-reverb
+  register: health
+  retries: 5
+  delay: 2
+  until: health.rc == 0
+  changed_when: false
+
+- name: Verify the WebSocket upgrade through the TLS virtual host
+  ansible.builtin.command:
+    argv: [/sbin/runuser, -u, "{{ site_user }}", --, /usr/bin/python3, "-", "{{ domain }}"]
+    chdir: "{{ ansistrano_release_path }}"
+    stdin: "{{ lookup('file', playbook_dir + '/files/check_websocket.py') }}"
+  changed_when: false
+
+- name: Resume the single scheduler with explicit PHP
+  ansible.builtin.copy:
+    dest: /etc/cron.d/larahome
+    mode: '0644'
+    content: |
+      # Managed by LaraHome
+      * * * * * {{ site_user }} cd {{ site }}/current && {{ php }} artisan schedule:run >> /dev/null 2>&1

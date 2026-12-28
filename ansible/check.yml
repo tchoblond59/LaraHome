@@ -1,0 +1,7 @@
+---
+- name: Inspect Wolverine without changing the site
+  hosts: production
+  gather_facts: false
+  vars_files: [vars.yml]
+  tasks:
+    - ansible.builtin.import_tasks: tasks/preflight.yml

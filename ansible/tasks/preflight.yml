@@ -1,0 +1,42 @@
+---
+- name: Verify the current release, shared data and Nginx
+  ansible.builtin.shell: |
+    set -eu
+    cd {{ site | quote }}
+    test -L current
+    case "$(readlink -f current)" in "$PWD"/releases/*) ;; *) exit 1 ;; esac
+    test -s current/.env
+    test "$(readlink -f current/storage)" = "$PWD/shared/storage"
+    test "$(readlink -f current/public/uploads)" = "$PWD/shared/public/uploads"
+    test "$(readlink -f /etc/nginx/sites-enabled/{{ domain }})" = "{{ nginx_site }}"
+    test -f /etc/cron.d/larahome
+    test -x /usr/bin/mysqldump
+    test -x /sbin/runuser
+    test -x /usr/bin/curl
+    /usr/sbin/nginx -t
+    readlink -f current
+  changed_when: false
+  register: live
+  check_mode: false
+
+- name: Record the active release
+  ansible.builtin.set_fact:
+    previous_release: "{{ live.stdout_lines | last }}"
+
+- name: Require compatible PHP CLI and FPM without replacing system PHP
+  ansible.builtin.shell: |
+    set -eu
+    test -x {{ php | quote }} && test -x {{ fpm | quote }} || {
+      echo "Missing PHP CLI/FPM under {{ php_prefix }}. Require PHP >=8.5.12 and <8.6." >&2
+      exit 1
+    }
+    {{ php | quote }} -r '
+      if (PHP_VERSION_ID < 80512 || PHP_VERSION_ID >= 80600) exit(1);
+      foreach (["pdo_mysql","mbstring","curl","xml","dom","intl","pcntl","openssl","fileinfo","bcmath","zip"] as $e)
+        if (!extension_loaded($e)) { fwrite(STDERR,"Missing ".$e); exit(1); }'
+    {{ fpm | quote }} -v | grep -F "PHP $({{ php | quote }} -r 'echo PHP_VERSION;') "
+    if ! systemctl is-active --quiet larahome-reverb; then
+      test -z "$(ss -H -ltn 'sport = :{{ reverb_port }}')"
+    fi
+  changed_when: false
+  check_mode: false

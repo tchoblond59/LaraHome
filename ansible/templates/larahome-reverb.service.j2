@@ -1,0 +1,16 @@
+[Unit]
+Description=LaraHome Reverb
+After=network.target
+
+[Service]
+User={{ site_user }}
+Group={{ site_user }}
+WorkingDirectory={{ site }}/current
+ExecStart={{ php }} artisan reverb:start --host=127.0.0.1 --port={{ reverb_port }}
+Restart=always
+RestartSec=4
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

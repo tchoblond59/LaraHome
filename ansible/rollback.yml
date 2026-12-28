@@ -1,0 +1,30 @@
+---
+- name: Return to the preceding LaraHome release without touching SQL
+  hosts: production
+  gather_facts: false
+  serial: 1
+  vars_files: [vars.yml]
+  tasks:
+    - ansible.builtin.assert:
+        that: not ansible_check_mode
+    - name: Acquire the site lock
+      ansible.builtin.command: "mkdir {{ lock }}"
+      changed_when: true
+    - block:
+        - name: Read the current symlink
+          ansible.builtin.stat:
+            path: "{{ site }}/current"
+          register: current
+        - name: Only revert a managed release
+          ansible.builtin.assert:
+            that:
+              - current.stat.islnk
+              - current.stat.lnk_source | dirname == site + '/releases'
+              - current.stat.lnk_source | basename is match('^[0-9]{14}Z-[a-f0-9]{12}$')
+        - ansible.builtin.set_fact:
+            snapshot: "{{ backups }}/{{ current.stat.lnk_source | basename }}"
+        - ansible.builtin.import_tasks: tasks/restore.yml
+      always:
+        - name: Release the lock
+          ansible.builtin.command: "rmdir {{ lock }}"
+          changed_when: true

@@ -1,0 +1,41 @@
+---
+- name: Deploy LaraHome from a locked archive
+  hosts: production
+  gather_facts: false
+  serial: 1
+  vars_files: [vars.yml]
+  tasks:
+    - name: Require an identified release and a real deployment
+      ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - deployment_archive is defined
+          - deployment_revision is match('^[a-f0-9]{40}$')
+          - deployment_version is match('^[0-9]{14}Z-[a-f0-9]{12}$')
+          - deployment_version.endswith(deployment_revision[:12])
+    - name: Acquire the site lock
+      ansible.builtin.command: "mkdir {{ lock }}"
+      changed_when: true
+    - name: Deploy with automatic recovery
+      block:
+        - ansible.builtin.import_tasks: tasks/preflight.yml
+        - name: Define the protected recovery directory
+          ansible.builtin.set_fact:
+            snapshot: "{{ backups }}/{{ deployment_version }}"
+        - name: Refuse to reuse a release or recovery directory
+          ansible.builtin.shell: |
+            test ! -e "{{ site }}/releases/{{ deployment_version }}" && test ! -e "{{ snapshot }}"
+          changed_when: false
+        - name: Run Ansistrano
+          ansible.builtin.include_role:
+            name: ansistrano.deploy
+      rescue:
+        - ansible.builtin.include_tasks: tasks/restore.yml
+          when: recovery_ready | default(false)
+        - name: Surface the deployment failure
+          ansible.builtin.fail:
+            msg: Deployment failed. Check recovery tasks. Database migrations are never reversed automatically.
+      always:
+        - name: Release the lock
+          ansible.builtin.command: "rmdir {{ lock }}"
+          changed_when: true
