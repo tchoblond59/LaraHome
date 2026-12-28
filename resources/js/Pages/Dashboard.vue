@@ -126,7 +126,7 @@ function addWidget() {
   <Head :title="board.name + ' · LaraHome'" />
   <SiteHeader :user-name="userName" :csrf="csrf"/>
   <main class="mx-auto max-w-6xl px-5 pt-7 pb-20 sm:px-8">
-    <Link href="/" class="inline-flex items-center gap-2 text-sm font-bold text-teal-800 hover:underline"><ArrowLeft :size="16"/>Mes tableaux de bord</Link>
+    <Link href="/?list=1" class="inline-flex items-center gap-2 text-sm font-bold text-teal-800 hover:underline"><ArrowLeft :size="16"/>Mes tableaux de bord</Link>
     <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-4xl font-extrabold tracking-tight wrap-anywhere">{{ board.name }}</h1>

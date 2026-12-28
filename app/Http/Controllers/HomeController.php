@@ -21,11 +21,6 @@ class HomeController extends Controller
         $this->middleware('auth')->except('api');
     }
 
-    /**
-     * Show the application dashboard.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index(Request $request)
     {
         $dashboards = Dashboard::where('user_id', $request->user()->id)
@@ -33,6 +28,10 @@ class HomeController extends Controller
             ->withCount(['widgets', 'scenarioWidgets'])
             ->orderBy('id')
             ->get();
+
+        if ($dashboards->containsOneItem() && ! $request->hasAny(['list', 'create'])) {
+            return redirect()->route('dashboard', ['id' => $dashboards->first()->id]);
+        }
 
         return Inertia::render('Home', [
             'dashboards' => $dashboards,
