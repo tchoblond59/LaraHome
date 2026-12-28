@@ -129,6 +129,24 @@
   ansible.builtin.shell: /usr/sbin/nginx -t && systemctl reload nginx
   changed_when: true
 
+- name: Identify the transition to native device identifiers
+  ansible.builtin.stat:
+    path: "{{ previous_release }}/app/SensorFactory.php"
+  register: previous_factory
+
+- name: Remember which release must check the schema on recovery
+  ansible.builtin.copy:
+    content: "{{ ansistrano_release_path }}\n"
+    dest: "{{ snapshot }}/native-transition"
+    mode: '0600'
+  when: previous_factory.stat.exists
+
+- name: Pause the old receiver before converting sensor identifiers
+  ansible.builtin.systemd:
+    name: larahome-mqtt
+    state: stopped
+  when: previous_listener.stat.exists and previous_factory.stat.exists
+
 - name: Migrate with the application account
   ansible.builtin.command:
     argv: [/sbin/runuser, -u, "{{ site_user }}", --, "{{ php }}", artisan, migrate, --force, --no-interaction]

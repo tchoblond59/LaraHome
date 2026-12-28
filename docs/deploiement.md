@@ -62,6 +62,12 @@ ss -ltn 'sport = :6001'
 
 La ligne `First live frame processed` confirme la première mesure traitée. Le port 6001 doit être libre. En cas d’erreur répétée, vérifier le courtier, les préfixes, MySQL et les listeners des plugins. Ne pas lancer un deuxième récepteur en parallèle.
 
+## Première conversion des capteurs
+
+Lors du passage aux plugins 1.1, le playbook suspend le récepteur Laravel avant la conversion des types. Prévoir une interruption des messages MQTT pendant cette opération. La bascule redémarre le récepteur avec les nouveaux paquets.
+
+Le retour à une version qui utilise encore `SensorFactory` est bloqué si le schéma a changé. En cas d’échec, conserver le site en maintenance, identifier la release qui contient la migration dans le dossier `releases` et suivre la [procédure de restauration du schéma](plugins.md#migrer-une-base-existante). Ne relancer la restauration de la release précédente qu’après contrôle du schéma. Si la bascule du lien n’a pas eu lieu, utiliser la sauvegarde du déploiement en échec, et non celle de la version encore active.
+
 ## Incident et retour arrière
 
 ```bash

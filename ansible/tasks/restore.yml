@@ -7,6 +7,21 @@
     target=$(cat previous)
     case "$target" in "{{ site }}"/releases/*) ;; *) exit 1 ;; esac
     test -f "$target/artisan"
+    if test -f native-transition; then
+      release=$(cat native-transition)
+      case "$release" in "{{ site }}"/releases/*) ;; *) exit 1 ;; esac
+      (cd "$release" && /sbin/runuser -u {{ site_user }} -- {{ php }} -r '
+          require "vendor/autoload.php";
+          $app = require "bootstrap/app.php";
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $schema = $app->make("db")->connection()->getSchemaBuilder();
+          if (!$schema->hasColumn("sensors", "classname") || $schema->hasTable("plugin_migration_backup")
+              || !$schema->hasColumn("plugins", "widget_class_name")) {
+              fwrite(STDERR, "Restore the previous plugin schema before switching releases. See docs/plugins.md.\n");
+              exit(1);
+          }
+        ')
+    fi
     for unit in {{ services | join(' ') }}; do
       if test -f "/etc/systemd/system/$unit.service"; then
         systemctl stop "$unit"

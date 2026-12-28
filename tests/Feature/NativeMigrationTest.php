@@ -7,10 +7,13 @@ use Tests\TestCase;
 
 class NativeMigrationTest extends TestCase
 {
-
     public function testIdentifiersAndSettingsSurviveUpgradeAndRollback(): void
     {
-        $this->artisan("migrate", ["--force" => true])->assertSuccessful();
+        $connection = DB::connection();
+        if ($connection->getDatabaseName() !== ':memory:' && ! str_ends_with($connection->getDatabaseName(), '_test')) {
+            $this->markTestSkipped('Schema round trips require a disposable test database.');
+        }
+        $this->artisan('migrate')->assertSuccessful();
         $migration = require database_path('migrations/2026_12_28_150000_native_plugin_identifiers.php');
         $migration->down();
         $old = '\\UgoWarembourg\Compteurcycle\Models\CompteurCycle';
