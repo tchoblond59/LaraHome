@@ -66,7 +66,9 @@ flowchart LR
     A -->|Mode connecté| L[Plugin PHP]
     L --> M[MQTT]
     M -->|mysensors-out| B[Artisan mqtt:listen]
-    B --> DB
+    B --> H[messages]
+    H -->|SET| T[sensor_states]
+    W --> T
     B --> E[MSMessageEvent]
     E --> P
     B --> V[Reverb]

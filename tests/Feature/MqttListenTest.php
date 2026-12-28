@@ -47,6 +47,7 @@ class MqttListenTest extends TestCase
         $this->artisan('mqtt:listen')->assertSuccessful();
         $this->assertDatabaseCount('messages', 1);
         $this->assertDatabaseHas('messages', ['node_address' => 12, 'sensor_address' => 3, 'value' => '0']);
+        $this->assertDatabaseHas('sensor_states', ['node_address' => 12, 'sensor_address' => 3, 'type' => 0, 'value' => '0']);
         Event::assertDispatchedTimes(MSMessageEvent::class, 1);
         Event::assertDispatched(MSMessageEvent::class, fn ($event) => $event->valeur === '0' && ! ($event instanceof ShouldBroadcast));
     }

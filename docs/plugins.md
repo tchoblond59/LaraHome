@@ -189,3 +189,20 @@ php artisan larahome:plugins:list
 ```
 
 L’extraction ne supprime pas les fichiers devenus obsolètes. Examiner le diff et corriger les écarts avant de valider la copie. Reporter la révision dans ce guide. Pour les plugins historiques, contrôler aussi le manifeste, les migrations et les assets publiés. Ne jamais corriger directement une classe dans `vendor`.
+
+## Lire la dernière mesure
+
+Un plugin peut lire [SensorState](../app/SensorState.php) pour une valeur SET instantanée. Exemple pour la température MySensors (type 0) d’un capteur déjà autorisé.
+
+```php
+$state = \App\SensorState::query()
+    ->where('node_address', $sensor->node_address)
+    ->where('sensor_address', $sensor->sensor_address)
+    ->where('type', 0)
+    ->first();
+
+$value = $state?->value;
+$receivedAt = $state?->received_at;
+```
+
+Traiter `null` comme une mesure absente et conserver la chaîne `"0"`. Le modèle sert à la lecture par clé composée. Ne pas écrire directement dans cette table. Les plugins existants peuvent continuer à interroger `App\Message` pour leurs historiques et statistiques. Voir les [règles de mise à jour](domotique.md#état-courant-et-historique).

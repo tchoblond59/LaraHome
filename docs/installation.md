@@ -102,6 +102,8 @@ export LH_DUMP="$HOME/Backups/LaraHome/ma-sauvegarde.sql.gz"
 
 Après une erreur d’import, diagnostiquer la cause et repartir sur un volume neuf. Ne pas relancer l’import par-dessus des tables partielles. Les dumps contenant des procédures avec des droits spécifiques peuvent nécessiter une adaptation par l’administrateur.
 
+Après migration ou restauration, vérifier le privilège `TRIGGER` et la présence de `messages_after_insert_state` avec `SHOW TRIGGERS LIKE "messages";`. Contrôler aussi les droits du compte défini par `DEFINER`.
+
 ## 4. Mettre à jour et démarrer
 
 Pour la première mise à jour depuis Blade, réinstaller les six paquets locaux après `composer install`. Composer copie ces répertoires dans `vendor`. Le verrou peut rester identique quand seul le code du paquet change.

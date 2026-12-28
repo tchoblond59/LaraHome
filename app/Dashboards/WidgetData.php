@@ -3,8 +3,8 @@
 namespace App\Dashboards;
 
 use App\Devices\DeviceRegistry;
-use App\Message;
 use App\Sensor;
+use App\SensorState;
 use App\Widget;
 use Illuminate\Support\Collection;
 use Tchoblond59\LaraLight\Models\LaraLightConfig;
@@ -14,6 +14,8 @@ use UgoWarembourg\Compteurcycle\Models\CompteurCycleConfig;
 
 final class WidgetData
 {
+    private const READING_TYPES = ['relay' => 2, 'temperature' => 0, 'motion' => 16];
+
     public function __construct(private DeviceRegistry $devices) {}
 
     public function kind(?Sensor $sensor): string
@@ -46,7 +48,12 @@ final class WidgetData
         $doors = $ids('counter')->isEmpty() ? collect() : CompteurCycleConfig::with('compteurCycleState')
             ->whereIn('sensor_id', $ids('counter'))->get()->keyBy('sensor_id');
 
-        return $widgets->map(function (Widget $w) use ($lights, $shutters, $doors) {
+        $nodes = $groups->toBase()->only(array_keys(self::READING_TYPES))->collapse()->pluck('sensor.node_address')->unique();
+        $states = $nodes->isEmpty() ? collect() : SensorState::whereIn('node_address', $nodes)
+            ->whereIn('type', array_values(self::READING_TYPES))->get()
+            ->keyBy(fn (SensorState $state) => SensorState::lookupKey($state->node_address, $state->sensor_address, $state->type));
+
+        return $widgets->map(function (Widget $w) use ($lights, $shutters, $doors, $states) {
             $id = $w->sensor_id;
             $kind = $this->kind($w->sensor);
             $state = match ($kind) {
@@ -66,7 +73,7 @@ final class WidgetData
                 ],
                 'meter' => ['settings' => "/widget/SSCompteur/$w->id", 'value' => SSCompteurHistory::where('sensor_id', $id)
                     ->where('created_at', '>=', now()->startOfMonth())->sum('kwh')],
-                'relay', 'temperature', 'motion' => $this->reading($w, $kind),
+                'relay', 'temperature', 'motion' => $this->reading($w, $kind, $states),
                 default => [],
             };
 
@@ -79,17 +86,14 @@ final class WidgetData
         })->values();
     }
 
-    private function reading(Widget $widget, string $kind): array
+    private function reading(Widget $widget, string $kind, Collection $states): array
     {
         $sensor = $widget->sensor;
-        $type = ['relay' => 2, 'temperature' => 0, 'motion' => 16][$kind];
-        $message = Message::where('node_address', $sensor->node_address)
-            ->where('sensor_address', $sensor->sensor_address)->where('command', 1)->where('type', $type)
-            ->latest()->latest('id')->first();
+        $state = $states->get(SensorState::lookupKey($sensor->node_address, $sensor->sensor_address, self::READING_TYPES[$kind]));
 
         return [
-            'value' => $message?->value,
-            'description' => $message?->created_at?->format('d/m/Y H:i'),
+            'value' => $state?->value,
+            'description' => $state?->received_at?->format('d/m/Y H:i'),
             'settings' => match ($kind) {
                 'relay' => "/widget/SSRelay/$widget->id",
                 'temperature' => "/widget/SSTemp/$widget->sensor_id",
