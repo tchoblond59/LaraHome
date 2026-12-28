@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Form, Link, router } from '@inertiajs/vue3'
+import ActivationSwitch from '../Components/ActivationSwitch.vue'
 import Workspace from '../Components/Workspace.vue'
 import type { Named } from '../dashboard'
 type Item = Named & { enable: boolean; cron?: string; url?: string; scenario_command?: { id: number; command_id: number }[] }
@@ -27,7 +28,9 @@ function remove(item: Item) {
             <button v-else @click="router.post(root + '/shortcut/create' + (scenes ? '/' + item.id : ''), { id: item.id })">Créer le lien</button>
           </details>
         </div>
-        <button :aria-pressed="!!item.enable" @click="router.post(root + '/enable/' + item.id, item.enable ? {} : { [scenes ? 'enable_scenario' : 'enable_command']: 1 }, { preserveScroll: true })">{{ item.enable ? 'Actif' : 'Inactif' }}</button>
+        <ActivationSwitch :label="'Activation · ' + item.name" :active="!!item.enable"
+          :url="root + '/enable/' + item.id"
+          :payload="item.enable ? {} : { [scenes ? 'enable_scenario' : 'enable_command']: 1 }" />
         <button :disabled="preview || !item.enable" @click="router.post(root + '/play/' + item.id)">Exécuter</button>
         <Link :href="root + (scenes ? '/update/' : '/edit/') + item.id">Modifier</Link>
         <button class="danger" @click="remove(item)">Supprimer</button>

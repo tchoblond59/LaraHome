@@ -5,7 +5,9 @@
             "type": "git",
             "url": "https://github.com/tchoblond59/SSCompteur.git",
             "reference": "09706a8b9c20fcbe3ba21593711ff06339e8916f"
-        }
+        },
+        "local_revision": "ce02f763cd4b44320fb3a30dc1e83df899539d46",
+        "local_branch": "codex/laravel-13"
     },
     {
         "package": "tchoblond59/sstemp",
@@ -14,8 +16,8 @@
             "url": "https://github.com/tchoblond59/SSTemp.git",
             "reference": "e9bc40a15b8d3d0c13e3bb954d09f5f68b7f04c3"
         },
-        "local_revision": "cbae55cc5ac1edc1d9773c5fed8fc1da21b6aae7",
-        "local_branch": "migration/laravel-12"
+        "local_revision": "4289ce0d3897834b2023c4b39e0324f0a84ae86f",
+        "local_branch": "codex/laravel-13"
     },
     {
         "package": "tchoblond59/laralight",
@@ -24,8 +26,8 @@
             "url": "https://github.com/tchoblond59/LaraLight.git",
             "reference": "edfa0167c2439da05a5ce860c54bfde19f5ba5a7"
         },
-        "local_revision": "fa04a9e1c25e2457ca43ab8d01098bca1de4f310",
-        "local_branch": "migration/laravel-12"
+        "local_revision": "4a02f4716d4773bb501027d8d8c384b1740e79dc",
+        "local_branch": "codex/laravel-13"
     },
     {
         "package": "xzaero/netatmo-api",
@@ -42,8 +44,8 @@
             "url": "https://github.com/tchoblond59/SSRelay.git",
             "reference": "20520ab82e572ea6d736f868efb28a12a4e5d7fe"
         },
-        "local_revision": "9b201207b4b76b85b42738b6f5dd99c6ed639bbf",
-        "local_branch": "migration/laravel-12"
+        "local_revision": "8d354ba309907f4e48a760ff084bf9a20ee6d1ad",
+        "local_branch": "codex/laravel-13"
     },
     {
         "package": "tchoblond59/ssrollershutter",
@@ -52,8 +54,8 @@
             "url": "https://github.com/tchoblond59/SSRollerShutter.git",
             "reference": "ab90f15d6fc540a33f6e5088d0a9122cf05a0f26"
         },
-        "local_revision": "68af8da66bef525f408fa7ead249059ebf0fd525",
-        "local_branch": "migration/laravel-12"
+        "local_revision": "d74d2757458dd28e22041d522fbf6e634951728a",
+        "local_branch": "codex/laravel-13"
     },
     {
         "package": "tchoblond59/ssmotionsensor",
@@ -62,7 +64,7 @@
             "url": "https://github.com/tchoblond59/SSMotionSensor.git",
             "reference": "c3678b7630fc7d74fc10092792a0f879687e1a8b"
         },
-        "local_revision": "c1b5c6d94142822d36ec316eb82e288085737824",
-        "local_branch": "migration/laravel-12"
+        "local_revision": "91de2ae5bd95970c63c6760723d7eb2f4ac5312f",
+        "local_branch": "codex/laravel-13"
     }
 ]

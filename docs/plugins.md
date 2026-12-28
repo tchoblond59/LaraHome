@@ -27,7 +27,7 @@ Un équipement peut figurer sur plusieurs tableaux. Chaque représentation garde
 
 1. Installer le paquet avec Composer sur le serveur et vérifier ses migrations avant de les appliquer. Déclarer l’adaptateur dans `config/plugins.php`.
 2. Avec un compte administrateur, ouvrir **Plugins** puis **Détecter les plugins installés**. Cette opération parcourt les paquets déclarés dans `plugins.legacy` et installés par Composer. Elle ajoute les entrées absentes en position désactivée. Les plugins natifs suivent le registre des contrats.
-3. Activer le paquet choisi. Le contrôleur appelle son propre hook `onEnable()`. La désactivation utilise `onDisable()`. Les migrations et la publication d’assets ne font plus partie de cette opération.
+3. Utiliser le petit interrupteur du paquet choisi. La position à droite indique un plugin actif. Le même contrôle permet d’activer les commandes et les scénarios. Le contrôleur appelle son propre hook `onEnable()`. La désactivation utilise `onDisable()`. Les migrations et la publication d’assets ne font plus partie de cette opération.
 4. Ajouter un capteur puis l’associer au tableau. Ouvrir la roue dentée de sa carte pour vérifier ses réglages.
 
 Le catalogue HTTP distant et l’installation de paquets depuis le navigateur ont été retirés. Les six copies dans `local-plugins` conservent leurs traitements PHP. Les composants Vue appartiennent à LaraHome. La copie SSTemp garde sa vue d’e-mail. Le paquet externe CompteurCycle conserve ses sources d’origine dans Composer, mais LaraHome remplace ses écrans et protège ses actions. Lors d’une synchronisation depuis les dépôts des plugins, préserver ces adaptations et le middleware `AuthorizeDeviceSettings`.
@@ -176,7 +176,7 @@ La validation est stricte. La chaîne `"70"` ne vaut pas l’entier `70`. Une en
 
 ## Mettre à jour les sources embarquées
 
-Le dépôt Composer de type `path` référence `local-plugins/*` avec `symlink: false`. Un changement dans le dépôt voisin ne se propage ni dans cette copie ni dans `vendor`. Les révisions historiques apparaissent dans [sources.json](../local-plugins/sources.json). La copie actuelle des contrats provient de `efd4e6ba5b0f50ff5967ba9e10e35d3d15cb52a9`.
+Le dépôt Composer de type `path` référence `local-plugins/*` avec `symlink: false`. Un changement dans le dépôt voisin ne se propage ni dans cette copie ni dans `vendor`. Les six dépôts de plugins sont synchronisés sur la branche `codex/laravel-13`. Les champs `local_revision` et `local_branch` identifient les sources PHP embarquées. Les références d’origine restent dans [sources.json](../local-plugins/sources.json). La copie actuelle des contrats provient de `efd4e6ba5b0f50ff5967ba9e10e35d3d15cb52a9`.
 
 Après les tests et le commit dans le dépôt des contrats, exécuter depuis LaraHome avec le PHP du projet.
 

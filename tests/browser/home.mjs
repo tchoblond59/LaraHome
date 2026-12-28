@@ -90,6 +90,28 @@ try {
     await page.locator('main h1').waitFor({ timeout: 4000 })
     assert(await page.evaluate(() => !window.jQuery && document.documentElement.scrollWidth <= innerWidth), component)
   }
+  page.setDefaultTimeout(4000)
+  for (const [section, list] of [['scenario', 'scenarios'], ['command', 'commands'], ['plugin', 'plugins']]) {
+    const item = { id: 8, name: 'Cuisine', enable: false, installed: true, supported: true }
+    data.component = section === 'plugin' ? 'Plugins' : 'Automation'
+    data.props = { errors: {}, userName: 'Camille', csrf: 'test', section, [list]: [item] }
+    await page.reload()
+    const control = page.getByRole('switch', { name: 'Activation · Cuisine' })
+    await control.waitFor()
+    for (const enabled of [true, false]) {
+      const url = section === 'plugin' ? '/plugins/' + (enabled ? 'enable' : 'disable') : '/' + section + '/enable/8'
+      let submitted
+      await page.route('**' + url, async route => {
+        submitted = route.request().postDataJSON()
+        item.enable = enabled
+        await route.fulfill({ json: data, headers: { 'X-Inertia': 'true' } })
+      }, { times: 1 })
+      if (enabled) await control.click()
+      else await control.press('Space')
+      await page.waitForSelector('input[role=switch]:enabled' + (enabled ? ':checked' : ':not(:checked)'))
+      assert.deepEqual(submitted, section === 'plugin' ? { plugin: 8 } : enabled ? { ['enable_' + section]: 1 } : {})
+    }
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
