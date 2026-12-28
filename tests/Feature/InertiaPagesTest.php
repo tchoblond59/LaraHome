@@ -63,7 +63,14 @@ class InertiaPagesTest extends TestCase
         $this->page('/plugins', 'Plugins');
         $this->post('/plugins/discover')->assertRedirect('/plugins');
         $this->post('/plugins/discover')->assertRedirect('/plugins');
-        $this->assertDatabaseCount('plugins', count(config('plugins.legacy')));
+        $this->assertDatabaseCount('plugins', count(app(\App\Plugins\PluginManager::class)->all()));
+        $relay = \App\Plugin::where("composer_name", "tchoblond59/ssrelay")->firstOrFail();
+        $this->assertSame("tchoblond59/ssrelay:relay", $relay->widget_class_name);
+        $this->post("/plugins/enable", ["plugin" => $relay->id])->assertRedirect();
+        $this->post("/plugins/discover")->assertRedirect();
+        $this->assertTrue((bool) $relay->fresh()->enable);
+        $this->post("/plugins/disable", ["plugin" => $relay->id])->assertRedirect();
+        $this->assertFalse((bool) $relay->fresh()->enable);
         $this->page('/plugins', 'Plugins');
         $this->post('/widget/commande/1', ['action' => 208])->assertForbidden();
         $this->page('/message?command=0&type=0', 'Messages');
@@ -84,7 +91,7 @@ class InertiaPagesTest extends TestCase
         foreach (['relay' => 'widget/SSRelay', 'motion' => 'widget/ssmotion/infos', 'temperature' => 'widget/SSTemp',
             'light' => 'LaraLight/widget', 'shutter' => 'SSRollerShutter/config'] as $kind => $url) {
             $plugin = collect(config('plugins.legacy'))->first(fn ($entry) => $entry[0] === $kind);
-            $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'classname' => $plugin[1]]);
+            $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'classname' => $kind === 'relay' ? \Tchoblond59\SSRelay\SSRelayPlugin::TYPE : $plugin[1]]);
             $id = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => $kind]);
             $this->page('/'.$url.'/'.($kind === 'temperature' ? $sensor->id : $id), 'DeviceSettings');
         }

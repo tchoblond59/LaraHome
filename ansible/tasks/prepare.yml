@@ -21,7 +21,7 @@
     group: "{{ site_user }}"
     mode: "0755"
 
-- name: Create a private environment from the active release on Wolverine
+- name: Create a private environment from the active release on the target
   ansible.builtin.command:
     argv: [/sbin/runuser, -u, "{{ site_user }}", --, /usr/bin/python3, "-", "{{ previous_release }}/.env", .env, "{{ domain }}", "{{ reverb_port }}"]
     chdir: "{{ ansistrano_release_path }}"

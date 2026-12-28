@@ -22,3 +22,5 @@ npm-debug.log
 
 /public/build/
 /ansible/.roles/
+
+/ansible/inventory.ini

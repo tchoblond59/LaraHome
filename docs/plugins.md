@@ -4,7 +4,7 @@
 
 ## Suivre un équipement du package à l’écran
 
-Prenons un relais. Le package Composer `tchoblond59/ssrelay` expose un service provider Laravel. Celui-ci charge les actions, migrations et écouteurs du package. LaraHome affiche les réglages avec Vue. LaraHome lui associe le type local `relay` dans [config/plugins.php](../config/plugins.php). Ensemble, ces deux chaînes forment la clé stable `tchoblond59/ssrelay:relay`.
+Prenons un relais. Le package Composer `tchoblond59/ssrelay` expose un service provider Laravel. Celui-ci charge les actions, migrations et écouteurs du package. LaraHome affiche les réglages avec Vue. [SSRelayPlugin](../local-plugins/ssrelay/src/SSRelayPlugin.php) déclare le type local `relay`. Ensemble, ces deux chaînes forment la clé stable `tchoblond59/ssrelay:relay`.
 
 | Objet | Exemple | Responsabilité |
 | --- | --- | --- |
@@ -20,14 +20,14 @@ Un équipement peut figurer sur plusieurs tableaux. Chaque représentation garde
 ### Trois mécanismes distincts
 
 1. **Chargement Laravel.** Composer installe le package et Laravel découvre le service provider indiqué dans `extra.laravel.providers`. Les vues, les migrations et les écouteurs hérités peuvent dépendre de cette étape.
-2. **Enregistrement LaraHome.** [AppServiceProvider](../app/Providers/AppServiceProvider.php) construit un [PluginManager](../app/Plugins/PluginManager.php) et un [DeviceRegistry](../app/Devices/DeviceRegistry.php) par cycle de requête. Le registre est alimenté par `plugins.legacy` et `plugins.providers`. La commande `php artisan larahome:plugins:list` affiche ces déclarations.
+2. **Enregistrement LaraHome.** [AppServiceProvider](../app/Providers/AppServiceProvider.php) construit un [PluginManager](../app/Plugins/PluginManager.php) et un [DeviceRegistry](../app/Devices/DeviceRegistry.php) par cycle de requête. Le registre est alimenté par les services portant le tag `PluginInterface::class`, les classes de `plugins.providers` et les adaptateurs de `plugins.legacy`. La commande `php artisan larahome:plugins:list` affiche ces déclarations.
 3. **Activation et accès.** L’ancienne table `plugins` contient notamment `composer_name`, `widget_class_name` et `enable`. L’écran d’ajout de capteurs lit les plugins activés. Le contrôleur d’action d’un widget refuse une entrée explicitement désactivée. L’absence de ligne ne désactive pas automatiquement un package. Le registre ne remplace ni cette table ni le contrôle des droits sur le tableau.
 
 ### Installer et activer un plugin
 
-1. Installer le paquet avec Composer sur le serveur et vérifier ses migrations avant de les appliquer. Déclarer l’adaptateur dans `config/plugins.php`.
-2. Avec un compte administrateur, ouvrir **Plugins** puis **Détecter les plugins installés**. Cette opération parcourt les paquets déclarés dans `plugins.legacy` et installés par Composer. Elle ajoute les entrées absentes en position désactivée. Les plugins natifs suivent le registre des contrats.
-3. Utiliser le petit interrupteur du paquet choisi. La position à droite indique un plugin actif. Le même contrôle permet d’activer les commandes et les scénarios. Le contrôleur appelle son propre hook `onEnable()`. La désactivation utilise `onDisable()`. Les migrations et la publication d’assets ne font plus partie de cette opération.
+1. Installer le paquet avec Composer sur le serveur et vérifier ses migrations avant de les appliquer. Pour un plugin natif, vérifier que son provider enregistre le tag une seule fois.
+2. Avec un compte administrateur, ouvrir **Plugins** puis **Détecter les plugins installés**. La commande `php artisan larahome:plugins:discover` effectue la même détection des paquets Composer du registre. Elle ajoute les entrées absentes en position désactivée. Une nouvelle détection conserve les choix existants. L’ancienne commande `package_event:install` délègue à cette détection et ne lance plus de migration forcée.
+3. Utiliser le petit interrupteur du paquet choisi. La position à droite indique un plugin actif. Le même contrôle permet d’activer les commandes et les scénarios. Les hooks `onEnable()` et `onDisable()` appartiennent au modèle historique ou au plugin natif qui implémente `HasLifecycle`. Les migrations et la publication d’assets ne font plus partie de cette opération.
 4. Ajouter un capteur puis l’associer au tableau. Ouvrir la roue dentée de sa carte pour vérifier ses réglages.
 
 Le catalogue HTTP distant et l’installation de paquets depuis le navigateur ont été retirés. Les six copies dans `local-plugins` conservent leurs traitements PHP. Les composants Vue appartiennent à LaraHome. La copie SSTemp garde sa vue d’e-mail. Le paquet externe CompteurCycle conserve ses sources d’origine dans Composer. LaraHome remplace ses écrans, protège ses actions et utilise [CycleCounter](../app/Devices/CycleCounter.php) pour publier les commandes sans lire le premier message de la base. Lors d’une synchronisation depuis les dépôts des plugins, préserver ces adaptations et le middleware `AuthorizeDeviceSettings`.
@@ -48,9 +48,9 @@ Netatmo est une dépendance d’intégration distincte. Le processus `mqtt:liste
 
 ### Compatibilité des anciens capteurs
 
-Le champ `sensors.classname` peut contenir un nom de classe historique, avec ou sans antislash initial. Le registre normalise cet alias et le rattache à une classe déclarée dans la configuration. [SensorFactory](../app/SensorFactory.php) conserve les appels historiques. Une classe arbitraire reçue du navigateur ne doit jamais être instanciée.
+Le champ `sensors.classname` peut contenir un nom de classe historique, avec ou sans antislash initial. Le registre normalise cet alias et le rattache au type déclaré par le plugin ou par la configuration. [SensorFactory](../app/SensorFactory.php) conserve les appels historiques. Une classe arbitraire reçue du navigateur ne doit jamais être instanciée.
 
-`DeviceRegistry::resolve($sensor)` reconstruit le modèle de plugin à partir des attributs déjà chargés et l’enveloppe dans `LegacyDevice`. Les types natifs utilisent le conteneur Laravel avec un paramètre nommé `sensor`. L’identifiant du plugin et son type local doivent être uniques dans leur portée et ne peuvent pas contenir le séparateur `:`.
+Pour les adaptateurs historiques, `DeviceRegistry::resolve($sensor)` reconstruit le modèle de plugin à partir des attributs déjà chargés et l’enveloppe dans `LegacyDevice`. Les types natifs utilisent le conteneur Laravel avec un paramètre nommé `sensor`. L’identifiant du plugin et son type local doivent être uniques dans leur portée et ne peuvent pas contenir le séparateur `:`.
 
 ## Ajouter un plugin natif
 
@@ -135,13 +135,13 @@ Le résultat attendu est l’identifiant `42` et une température inconnue. Pour
 
 ### Raccorder le plugin au dashboard
 
-Le contrat fournit des métadonnées. Le dashboard ne charge pas automatiquement un composant JavaScript livré par un package. Pour afficher l’exemple en conditions réelles, il reste à effectuer les opérations suivantes.
+Le [guide SSRelay](../local-plugins/ssrelay/README.md) décrit le parcours de référence. Pour réutiliser son interrupteur dans un nouveau plugin, procéder ainsi.
 
-1. Prévoir la création d’un capteur portant la clé stable. Le formulaire actuel de création de capteurs valide uniquement les modèles hérités. Ajouter un flux dédié ou étendre cette validation et le cycle de suppression pour les types natifs.
-2. Dans [WidgetData](../app/Dashboards/WidgetData.php), associer la clé au type d’interface et exposer seulement les données nécessaires. Grouper les requêtes de configuration pour les cartes de même type.
-3. Dans [dashboard.ts](../resources/js/dashboard.ts), déclarer le type. Prévoir son filtre dans [Dashboard.vue](../resources/js/Pages/Dashboard.vue) et son rendu dans [DeviceCard.vue](../resources/js/Components/DeviceCard.vue). Recompiler les assets.
-4. Si l’équipement est pilotable, définir une liste fermée d’actions et valider les paramètres. Prévoir la simulation avant tout appel au matériel. Le contrôleur actuel accède au modèle des adaptateurs historiques. Une action native doit utiliser le dispositif résolu et ses contrats.
-5. Tester une valeur inconnue, une valeur normale, des paramètres invalides, un utilisateur non autorisé et le mode aperçu. Voir [DeviceRegistryTest](../tests/Feature/DeviceRegistryTest.php).
+1. Déclarer le type dans `devices()` et fournir un `WidgetDefinition` portant le même identifiant local via `ProvidesWidgets`. Utiliser le composant `switch` et la capacité `switchable`. La détection utilise actuellement le premier type pour la ligne du catalogue.
+2. Enregistrer le plugin dans le provider avec `$this->app->tag(MonPlugin::class, PluginInterface::class)`. Fournir une fabrique qui accepte `sensor` et la collection facultative `readings`. Une collection vide signifie que la lecture groupée a déjà eu lieu.
+3. Implémenter `HasState`, `Switchable` et `ProvidesActions`. [WidgetData](../app/Dashboards/WidgetData.php) transforme la clé booléenne nullable `on` en valeur du [SwitchWidget](../resources/js/Components/SwitchWidget.vue). Les actions `on` et `off` sont sélectionnées dans la liste déclarée. [DeviceActions](../app/Devices/DeviceActions.php) valide les paramètres avant simulation ou exécution. Le serveur refuse une commande inconnue même si le navigateur envoie directement la requête.
+4. Pour les réglages, nommer la route GET `settings.<package>:<type>` avec un paramètre `id` représentant le widget. Vérifier les droits sur le tableau dans le plugin. Pour une migration, déclarer les anciens modèles via `HasDeviceAliases`. Le formulaire enregistre la clé stable des nouveaux capteurs. La suppression utilise encore le modèle associé pour `onDelete()`.
+5. Tester les deux formes du nom, l’état inconnu, la désactivation, l’accès depuis un autre compte et la simulation. Voir [DeviceRegistryTest](../tests/Feature/DeviceRegistryTest.php). Un autre composant nécessite son rendu Vue, la projection de ses valeurs et sa simulation côté Laravel. Aucun JavaScript externe n’est chargé dynamiquement.
 
 ## Référence des contrats
 
@@ -150,6 +150,8 @@ Le package [larahome/contracts](../local-plugins/contracts/README.md) ne dépend
 | Interface | Utilisation |
 | --- | --- |
 | `PluginInterface` | `definition()` et dictionnaire `devices()` |
+| `HasDeviceAliases` | Associer les noms de classes existants aux types locaux |
+| `StateReader` et `CommandPublisher` | Isoler la lecture des états et le transport des commandes |
 | `HasLifecycle` | Prévoir des activations répétables et préserver les données à la désactivation |
 | `DeviceInterface` | Identifiant stable de l’instance via `id()` |
 | `HasState` | Retourner un `DeviceState` avec valeurs scalaires ou nulles, disponibilité et date éventuelles |
@@ -176,7 +178,7 @@ La validation est stricte. La chaîne `"70"` ne vaut pas l’entier `70`. Une en
 
 ## Mettre à jour les sources embarquées
 
-Le dépôt Composer de type `path` référence `local-plugins/*` avec `symlink: false`. Un changement dans le dépôt voisin ne se propage ni dans cette copie ni dans `vendor`. Les six dépôts de plugins sont synchronisés sur la branche `master`. Les champs `local_revision` et `local_branch` identifient les sources PHP embarquées. Les références d’origine restent dans [sources.json](../local-plugins/sources.json). La copie actuelle des contrats provient de `efd4e6ba5b0f50ff5967ba9e10e35d3d15cb52a9`.
+Le dépôt Composer de type `path` référence `local-plugins/*` avec `symlink: false`. Un changement dans le dépôt voisin ne se propage ni dans cette copie ni dans `vendor`. Les dépôts des plugins utilisent la branche `master`. Les champs `local_revision` et `local_branch` identifient les sources PHP embarquées. Les références d’origine restent dans [sources.json](../local-plugins/sources.json). La copie actuelle des contrats correspond à [v0.1.0](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.1.0) (`9c7ef8f`). À chaque version, ajuster aussi `options.versions` du dépôt Composer local et la contrainte du paquet.
 
 Après les tests et le commit dans le dépôt des contrats, exécuter depuis LaraHome avec le PHP du projet.
 

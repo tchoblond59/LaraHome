@@ -1,5 +1,5 @@
 ---
-domain: dom.groupemaurizi.com
+domain: "{{ site_domain }}"
 site_user: larahome
 site: "/home/{{ site_user }}/{{ domain }}"
 php_prefix: /opt/php/8.5.14

@@ -123,10 +123,9 @@ Route::post('/user/update/{id}', 'UserController@update')->middleware('auth');
 Route::middleware('auth')->group(function () {
     foreach ([
         'LaraLight/widget/{id}', 'LaraLight/widget/period/{id}', 'LaraLight/widget/periodConfig/{id}',
-        'SSRollerShutter/config/{id}', 'widget/SSRelay/{id}', 'widget/ssmotion/infos/{id}',
+        'SSRollerShutter/config/{id}', 'widget/ssmotion/infos/{id}',
         'widget/SSCompteur/{id}', 'widget/SSTemp/{id}', 'widget/infos/{id}',
     ] as $uri) {
         Route::get($uri, 'DeviceSettingsController@show');
     }
-    Route::get('SSRelay/update/{id}', 'DeviceSettingsController@show')->middleware('role:tech,update sensor');
 });

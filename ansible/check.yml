@@ -1,5 +1,5 @@
 ---
-- name: Inspect Wolverine without changing the site
+- name: Inspect the deployment target without changing the site
   hosts: production
   gather_facts: false
   vars_files: [vars.yml]

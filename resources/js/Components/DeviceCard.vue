@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SwitchWidget from './SwitchWidget.vue'
 import { Link } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import { ArrowDown, ArrowUp, Settings2, Square, Trash2, Thermometer, Activity, Zap, Radio } from '@lucide/vue'
@@ -13,7 +14,7 @@ const shutter = computed(() => props.item.value == null ? 'Inconnu' : level.valu
 const kinds = { light: 'Éclairage', shutter: 'Volet', counter: 'Compteur de cycles', relay: 'Relais', temperature: 'Température', motion: 'Présence', meter: 'Énergie du mois', unknown: 'Indisponible' }
 const title = computed(() => props.item.kind === 'shutter' ? props.item.name.replace(/^volet /i, '').replace(/^./, c => c.toUpperCase()) : props.item.name)
 function toggle() {
-  emit('change', props.item.kind === 'relay' ? { action: lit.value ? 'off' : 'on' } : { action: 'level', value: lit.value ? 0 : 100 })
+  emit('change', { action: 'level', value: lit.value ? 0 : 100 })
 }
 </script>
 
@@ -23,21 +24,22 @@ function toggle() {
       <div class="flex min-w-0 items-center gap-2">
         <span v-if="item.icon" class="custom-icon"><component :is="icons[item.icon][0]" :size="21"/></span>
         <div class="min-w-0">
-        <p class="text-xs font-semibold text-stone-600">{{ kinds[item.kind] }}</p>
+        <p class="text-xs font-semibold text-stone-600">{{ item.label ?? kinds[item.kind] }}</p>
         <h3 class="mt-1 text-lg leading-tight font-extrabold wrap-anywhere">{{ title }}</h3>
         </div>
       </div>
       <button v-if="editing" class="icon text-red-800" :aria-label="'Retirer ' + item.name" @click="emit('remove')"><Trash2 :size="18"/></button>
       <Link v-else-if="item.settings" :href="item.settings" class="icon" :aria-label="'Réglages de ' + item.name"><Settings2 :size="17"/></Link>
     </div>
-    <div v-if="item.kind === 'light' || item.kind === 'relay'" class="my-auto flex items-center justify-between gap-2 py-3">
+    <SwitchWidget v-if="item.component === 'switch'" :item="item" :busy="busy || editing" @change="emit('change', $event)" />
+    <div v-else-if="item.kind === 'light'" class="my-auto flex items-center justify-between gap-2 py-3">
       <div class="flex items-center gap-3">
         <svg viewBox="0 0 56 60" width="50" height="55" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
           <circle v-if="lit" cx="28" cy="27" r="26" fill="#ffdf81" stroke="none"/>
           <path d="M21 43C21 35 13 34 13 24a15 15 0 0 1 30 0c0 10-8 11-8 19Z" :fill="lit ? '#fffae5' : '#f3f5ef'"/>
           <path d="M22 48h12m-10 5h8M28 42V31l-5-5m5 5 5-5"/>
         </svg>
-        <strong class="text-xl tabular-nums">{{ item.value == null ? '—' : !lit ? 'Éteint' : item.kind === 'relay' ? 'Allumé' : level + ' %' }}</strong>
+        <strong class="text-xl tabular-nums">{{ item.value == null ? '—' : !lit ? 'Éteint' : level + ' %' }}</strong>
       </div>
       <button class="switch" role="switch" :aria-checked="lit" :aria-label="item.name" :disabled="busy" @click="toggle"><span/></button>
     </div>
@@ -81,17 +83,17 @@ function toggle() {
 .device { display:flex; flex-direction:column; padding:1.15rem; background:white; border:1px solid #163e3714; border-radius:1.35rem; box-shadow:0 3px 6px #163e3705; }
 .sunny { background:linear-gradient(130deg,#fff1c7,#fff9eb); border-color:#eedca9 }
 .icon { display:grid;place-items:center; min-width:36px; height:36px; border-radius:50%; background:#163e370a }
-.switch { background:#c7cfca; padding:4px; border-radius:99px; width:48px }
-.switch span { display:block; height:22px; width:22px; border-radius:50%; background:white }
-.switch[aria-checked=true] { background:#15564c }
-.switch[aria-checked=true] span { margin-left:auto }
+.device :deep(.switch) { background:#c7cfca; padding:4px; border-radius:99px; width:48px }
+.device :deep(.switch span) { display:block; height:22px; width:22px; border-radius:50%; background:white }
+.device :deep(.switch[aria-checked=true]) { background:#15564c }
+.device :deep(.switch[aria-checked=true] span) { margin-left:auto }
 .controls { display:flex; gap:5px; margin-top:.8rem }
 .controls button { display:grid;place-items:center;flex:1;background:#eef3f0;padding:10px;border-radius:10px }
 .controls button:hover, .icon:hover { background:#d3e6df }
 .custom-icon { flex:none; padding:.55rem; color:white; border-radius:14px }
 .device[data-tinted=true] { background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 18%,white),white); border-color:color-mix(in srgb,var(--accent) 42%,#eee); box-shadow:inset 4px 0 var(--accent) }
 .device[data-tinted=true] input { accent-color:color-mix(in srgb,var(--accent) 78%,black) }
-.device[data-tinted=true] .switch[aria-checked=true] { background:color-mix(in srgb,var(--accent) 78%,black) }
+.device[data-tinted=true] :deep(.switch[aria-checked=true]) { background:color-mix(in srgb,var(--accent) 78%,black) }
 .custom-icon { background:color-mix(in srgb,var(--accent,#15564c) 64%,black) }
 .device[data-tall=true] svg[aria-hidden=true]:not(.lucide) { width:clamp(90px,45%,190px);height:auto }
 .device[data-tall=true] > div:nth-child(2) { flex-direction:column;justify-content:center;gap:1.25rem;margin-block:auto }

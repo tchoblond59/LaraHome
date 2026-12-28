@@ -1,6 +1,6 @@
 # Migration de SSTemp et SSMotionSensor
 
-Les deux dépôts sont récupérés dans `/home/julien/Dev`, sur leur branche `migration/laravel-12`. Ils déclarent Laravel `^12.0` et PHP `~8.5.12` et disposent chacun d’une suite de tests et d’un fichier `MIGRATION.md`.
+Les deux dépôts sont récupérés dans `$HOME/Dev`, sur leur branche `migration/laravel-12`. Ils déclarent Laravel `^12.0` et PHP `~8.5.12` et disposent chacun d’une suite de tests et d’un fichier `MIGRATION.md`.
 
 | Dépôt | Source initiale | Commit de migration | SQLite et MariaDB 10.11 |
 | --- | --- | --- | --- |
@@ -34,9 +34,9 @@ Les migrations historiques restent inchangées. Les anciens paliers du framework
 Avec LaraHome migré dans le dossier voisin et le conteneur `larahome-migration:php85` construit :
 
 ```bash
-cd /home/julien/Dev/SSTemp
+cd $HOME/Dev/SSTemp
 bash tools/test --display-deprecations --display-warnings
-cd /home/julien/Dev/SSMotionSensor
+cd $HOME/Dev/SSMotionSensor
 bash tools/test --display-deprecations --display-warnings
 ```
 

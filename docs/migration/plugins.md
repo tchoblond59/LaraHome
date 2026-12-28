@@ -1,6 +1,6 @@
 # Migration des dépôts de plugins LaraHome
 
-Les trois dépôts sont récupérés dans `/home/julien/Dev` et migrés vers Laravel 12 et PHP 8.5.12. Chaque dépôt dispose de la branche `migration/laravel-12`, de tests d’intégration et d’un fichier `MIGRATION.md` expliquant les changements et les commandes de test.
+Les trois dépôts sont récupérés dans `$HOME/Dev` et migrés vers Laravel 12 et PHP 8.5.12. Chaque dépôt dispose de la branche `migration/laravel-12`, de tests d’intégration et d’un fichier `MIGRATION.md` expliquant les changements et les commandes de test.
 
 | Dépôt | Référence initiale | Commit de migration | Résultat SQLite et MariaDB 10.11 |
 | --- | --- | --- | --- |
@@ -33,11 +33,11 @@ Les plugins ne portaient pas leur propre installation Laravel. Le passage par le
 Avec le LaraHome migré et ses dépendances installées dans le dossier voisin :
 
 ```bash
-cd /home/julien/Dev/LaraLight
+cd $HOME/Dev/LaraLight
 bash tools/test --display-deprecations --display-warnings
-cd /home/julien/Dev/SSRelay
+cd $HOME/Dev/SSRelay
 bash tools/test --display-deprecations --display-warnings
-cd /home/julien/Dev/SSRollerShutter
+cd $HOME/Dev/SSRollerShutter
 bash tools/test --display-deprecations --display-warnings
 ```
 

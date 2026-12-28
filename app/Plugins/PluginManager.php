@@ -3,6 +3,8 @@
 namespace App\Plugins;
 
 use LaraHome\Contracts\Plugins\PluginInterface;
+use App\Plugin;
+use Composer\InstalledVersions;
 use LogicException;
 use OutOfBoundsException;
 
@@ -26,6 +28,31 @@ final class PluginManager
     public function all(): array
     {
         return $this->plugins;
+    }
+
+    public function discover(): int
+    {
+        $count = 0;
+        foreach ($this->plugins as $package => $plugin) {
+            if (! InstalledVersions::isInstalled($package) || ! $plugin->devices()) {
+                continue;
+            }
+
+            $path = InstalledVersions::getInstallPath($package);
+            $metadata = json_decode(file_get_contents($path.'/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+            $definition = $plugin->definition();
+            $row = Plugin::firstOrCreate(['composer_name' => $package], [
+                'name' => $definition->name,
+                'description' => $definition->description ?: ($metadata['description'] ?? $definition->name),
+                'provider' => $metadata['extra']['laravel']['providers'][0] ?? '',
+                'widget_class_name' => $plugin instanceof LegacyPlugin ? $plugin->model : $package.':'.array_key_first($plugin->devices()),
+                'url' => $metadata['homepage'] ?? '',
+                'enable' => false,
+            ]);
+            $count += (int) $row->wasRecentlyCreated;
+        }
+
+        return $count;
     }
 
     public function get(string $id): PluginInterface

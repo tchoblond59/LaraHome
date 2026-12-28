@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Devices\DeviceRegistry;
-use App\Devices\LegacyDevice;
+use Tchoblond59\SSRelay\Relay;
 use App\Plugins\PluginManager;
 use App\Sensor;
 use App\SensorFactory;
@@ -35,9 +35,9 @@ class DeviceRegistryTest extends TestCase
         $device = $registry->resolve($sensor);
         $this->assertSame([], DB::getQueryLog());
         DB::disableQueryLog();
-        $this->assertInstanceOf(LegacyDevice::class, $device);
+        $this->assertInstanceOf(Relay::class, $device);
         $this->assertSame((string) $sensor->id, $device->id());
-        $this->assertInstanceOf(SSRelay::class, $device->sensor);
+        $this->assertSame($device->id(), $device->state()->deviceId);
         $this->assertSame($sensor->classname, $sensor->fresh()->classname);
     }
 
@@ -54,11 +54,14 @@ class DeviceRegistryTest extends TestCase
         config(['plugins.preview' => true]);
         $this->actingAs($user)->withoutVite()->get("/dashboard/show/$id")
             ->assertOk()->assertViewHas('page', fn ($page) => $page['component'] === 'Dashboard'
+                && $page['props']['widgets'][0]['component'] === 'switch'
+                && array_column($page['props']['widgets'][0]['actions'], 'id') === ['on', 'off']
                 && $page['props']['widgets'][0]['kind'] === 'relay'
                 && $page['props']['widgets'][0]['name'] === 'Kitchen relay');
         $url = "/dashboard/$id/widget/$wid/action";
         $this->postJson($url, ['action' => 'on'])->assertOk()->assertJsonPath('status', 'simulated');
         $this->postJson($url, ['action' => 'open'])->assertUnprocessable();
+        $this->postJson($url, ['action' => 'on', 'value' => 1])->assertUnprocessable();
         $other = \App\User::create(['name' => 'Other', 'email' => 'other@example.test', 'password' => 'unused']);
         $this->actingAs($other)->postJson($url, ['action' => 'on'])->assertForbidden();
         $this->postJson("/dashboard/deletewidget/$id", ['widget' => $wid])->assertForbidden();

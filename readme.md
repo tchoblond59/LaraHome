@@ -11,7 +11,7 @@ Le projet utilise Laravel 13, PHP 8.5, MariaDB, Vue 3, Inertia 3, TypeScript, Vi
 | Objectif | Guide |
 | --- | --- |
 | Lancer le projet ou restaurer une sauvegarde | [Installation locale et données](docs/installation.md) |
-| Préparer Wolverine, déployer et revenir en arrière | [Ansible et Ansistrano](docs/deploiement.md) |
+| Préparer un serveur, déployer et revenir en arrière | [Ansible et Ansistrano](docs/deploiement.md) |
 | Déplacer, agrandir et personnaliser les cartes | [Utiliser les tableaux](docs/tableaux.md) |
 | Comprendre les plugins ou en ajouter un | [Architecture et exemple PHP](docs/plugins.md) |
 | Développer un widget Vue et tester ses actions | [Frontend et API du dashboard](docs/frontend.md) |
@@ -77,7 +77,7 @@ flowchart LR
 
 En mode connecté, un seul service `larahome-mqtt` reçoit les mesures. Il remplace M2L et son API HTTP. Reverb assure le temps réel avec le client Laravel Echo dans Vue. Voir le [guide MQTT](docs/domotique.md) et le [déploiement](docs/deploiement.md).
 
-Le registre sait résoudre les plugins historiques et les équipements conformes à `larahome/contracts`. Le dashboard dispose aujourd’hui de sept adaptateurs de présentation explicites. Un nouveau type nécessite encore un raccordement côté PHP et Vue. Les contrats et les étapes de ce raccordement sont détaillés dans le [guide des plugins](docs/plugins.md).
+[SSRelay](local-plugins/ssrelay/README.md) est le premier plugin natif basé sur [larahome/contracts v0.1.0](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.1.0). Il déclare son équipement, son widget interrupteur et ses actions. Les six autres types utilisent encore les adaptateurs historiques. Le [guide des plugins](docs/plugins.md) détaille la découverte, les alias et la migration d’un plugin.
 
 ## Vérifier une modification
 

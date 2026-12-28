@@ -12,7 +12,7 @@
         "php": "~8.5.12",
         "inertiajs/inertia-laravel": "^3.0",
         "jwilsson/spotify-web-api-php": "^7.0",
-        "larahome/contracts": "dev-main",
+        "larahome/contracts": "^0.1",
         "laravel/framework": "^13.0",
         "laravel/reverb": "^1.15",
         "laravel/tinker": "^3.0",
@@ -75,7 +75,7 @@
             "url": "local-plugins/*",
             "options": {
                 "versions": {
-                    "larahome/contracts": "dev-main"
+                    "larahome/contracts": "0.1.0"
                 },
                 "symlink": false
             }

@@ -3,6 +3,10 @@
 namespace App\Dashboards;
 
 use App\Devices\DeviceRegistry;
+use App\Devices\DeviceActions;
+use App\Plugin;
+use Illuminate\Support\Facades\Route;
+use LaraHome\Contracts\Devices\HasState;
 use App\Sensor;
 use App\SensorState;
 use App\Widget;
@@ -14,7 +18,7 @@ use UgoWarembourg\Compteurcycle\Models\CompteurCycleConfig;
 
 final class WidgetData
 {
-    private const READING_TYPES = ['relay' => 2, 'temperature' => 0, 'motion' => 16];
+    private const READING_TYPES = ['temperature' => 0, 'motion' => 16];
 
     public function __construct(private DeviceRegistry $devices) {}
 
@@ -24,11 +28,15 @@ final class WidgetData
             return 'unknown';
         }
         try {
+            $widget = $this->devices->widget($sensor->classname);
+            if ($widget) {
+                return $widget->id;
+            }
+
             return match ($this->devices->type($sensor->classname)) {
                 'tchoblond59/laralight:light' => 'light',
                 'tchoblond59/ssrollershutter:shutter' => 'shutter',
                 'ugowarembourg/compteurcycle:counter' => 'counter',
-                'tchoblond59/ssrelay:relay' => 'relay',
                 'tchoblond59/sstemp:temperature' => 'temperature',
                 'tchoblond59/ssmotionsensor:motion' => 'motion',
                 'tchoblond59/sscompteur:meter' => 'meter',
@@ -48,15 +56,18 @@ final class WidgetData
         $doors = $ids('counter')->isEmpty() ? collect() : CompteurCycleConfig::with('compteurCycleState')
             ->whereIn('sensor_id', $ids('counter'))->get()->keyBy('sensor_id');
 
-        $nodes = $groups->toBase()->only(array_keys(self::READING_TYPES))->collapse()->pluck('sensor.node_address')->unique();
+        $native = $widgets->filter(fn (Widget $w) => $w->sensor && $this->devices->supports($w->sensor->classname)
+            && $this->devices->widget($w->sensor->classname));
+        $disabled = $native->isEmpty() ? [] : Plugin::where('enable', false)->pluck('composer_name')->all();
+        $nodes = $groups->toBase()->only(array_keys(self::READING_TYPES))->collapse()
+            ->concat($native)->pluck('sensor.node_address')->unique();
         $states = $nodes->isEmpty() ? collect() : SensorState::where('command', 1)->whereIn('node_address', $nodes)
-            ->whereIn('type', array_values(self::READING_TYPES))->get()
-            ->keyBy(fn (SensorState $state) => SensorState::lookupKey($state->node_address, $state->sensor_address, $state->type));
+            ->get()->keyBy(fn (SensorState $state) => SensorState::lookupKey($state->node_address, $state->sensor_address, $state->type));
 
-        return $widgets->map(function (Widget $w) use ($lights, $shutters, $doors, $states) {
+        return $widgets->map(function (Widget $w, $index) use ($lights, $shutters, $doors, $states, $native, $disabled) {
             $id = $w->sensor_id;
             $kind = $this->kind($w->sensor);
-            $state = match ($kind) {
+            $state = $native->has($index) ? $this->nativeWidget($w, $states, $disabled) : match ($kind) {
                 'light' => [
                     'value' => $lights->get($id)?->state,
                     'mode' => $lights->get($id)?->mode,
@@ -73,7 +84,7 @@ final class WidgetData
                 ],
                 'meter' => ['settings' => "/widget/SSCompteur/$w->id", 'value' => SSCompteurHistory::where('sensor_id', $id)
                     ->where('created_at', '>=', now()->startOfMonth())->sum('kwh')],
-                'relay', 'temperature', 'motion' => $this->reading($w, $kind, $states),
+                'temperature', 'motion' => $this->reading($w, $kind, $states),
                 default => [],
             };
 
@@ -86,6 +97,27 @@ final class WidgetData
         })->values();
     }
 
+    private function nativeWidget(Widget $widget, Collection $states, array $disabled): array
+    {
+        $sensor = $widget->sensor;
+        $type = $this->devices->type($sensor->classname);
+        $definition = $this->devices->widget($type);
+        $device = $this->devices->resolve($sensor, $states);
+        $state = $device instanceof HasState ? $device->state() : null;
+        $enabled = ! in_array(explode(':', $type)[0], $disabled, true);
+        $settings = 'settings.'.$type;
+        $on = $state?->state['on'] ?? null;
+
+        return [
+            'component' => $definition->component,
+            'label' => $definition->name,
+            'value' => $on === null ? null : (int) $on,
+            'description' => $state?->lastSeen?->format('d/m/Y H:i'),
+            'actions' => $enabled ? array_values(array_map(fn ($action) => $action->definition(), DeviceActions::forDevice($device))) : [],
+            'settings' => $enabled && $widget->id && Route::has($settings) ? route($settings, ['id' => $widget->id], false) : null,
+        ];
+    }
+
     private function reading(Widget $widget, string $kind, Collection $states): array
     {
         $sensor = $widget->sensor;
@@ -95,7 +127,6 @@ final class WidgetData
             'value' => $state?->value,
             'description' => $state?->received_at?->format('d/m/Y H:i'),
             'settings' => match ($kind) {
-                'relay' => "/widget/SSRelay/$widget->id",
                 'temperature' => "/widget/SSTemp/$widget->sensor_id",
                 'motion' => "/widget/ssmotion/infos/$widget->id",
             },

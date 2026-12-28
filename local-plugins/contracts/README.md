@@ -35,3 +35,18 @@ $result = $action->execute($input);
 ```
 
 Une entrée invalide déclenche `InvalidArgumentException`. Le serveur traduit cette erreur en réponse de validation. Le statut `Sent` ne modifie pas le dernier état observé.
+
+## Installation avec Composer
+
+Le paquet `larahome/contracts` est versionné sur GitHub. Déclarer ce dépôt VCS dans le projet racine si le paquet n’est pas déjà fourni par LaraHome.
+
+```bash
+composer config repositories.larahome-contracts vcs https://github.com/tchoblond59/LaraHome-Contracts.git
+composer require 'larahome/contracts:^0.1'
+```
+
+## Découpler le matériel
+
+Un `StateReader` et un `CommandPublisher` sont liés à un seul équipement par l’application hôte. Le premier lit les observations et le second transmet une action validée. Un équipement peut donc utiliser des adaptateurs simulés en test. `HasDeviceAliases` associe des identifiants historiques aux types locaux sans imposer de réécriture en base. Les alias proviennent exclusivement du plugin installé.
+
+Pour un relais, déclarer le type `relay`, un widget de même identifiant et de composant `switch`, les actions `on` et `off` et un état booléen `on` éventuellement inconnu. La dernière observation est fournie dans `lastSeen`. Le serveur contrôle les droits, valide les paramètres et choisit entre simulation et exécution. Le plugin reste responsable des règles du matériel, par exemple la temporisation.

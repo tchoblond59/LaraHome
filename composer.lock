@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "48f3261db2f6236a341beeb61b872c7c",
+    "content-hash": "838745a4d3c154345ee15718d7749c7b",
     "packages": [
         {
             "name": "brick/math",
@@ -1364,11 +1364,11 @@
         },
         {
             "name": "larahome/contracts",
-            "version": "dev-main",
+            "version": "0.1.0",
             "dist": {
                 "type": "path",
                 "url": "local-plugins/contracts",
-                "reference": "df02d35d8035fe9b603e0fa39acc8ca0edf021cc"
+                "reference": "1bcb5a1533824903015a12c726527da58b36b89d"
             },
             "require": {
                 "php": "^8.4"
@@ -7558,9 +7558,10 @@
             "dist": {
                 "type": "path",
                 "url": "local-plugins/ssrelay",
-                "reference": "852d104642b1831946e5a80ef1248780b1648751"
+                "reference": "ee7e783ccbdb197a3acaa008700783a596396e8a"
             },
             "require": {
+                "larahome/contracts": "^0.1",
                 "laravel/framework": "^12.0 || ^13.0",
                 "php": "~8.5.12"
             },
@@ -10598,7 +10599,6 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "larahome/contracts": 20,
         "tchoblond59/laralight": 20,
         "tchoblond59/sscompteur": 20,
         "tchoblond59/ssmotionsensor": 20,

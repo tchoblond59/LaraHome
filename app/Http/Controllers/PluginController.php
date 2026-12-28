@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Devices\DeviceRegistry;
 use App\Plugin;
+use App\Plugins\PluginManager;
+use App\Plugins\LegacyPlugin;
+use LaraHome\Contracts\Plugins\HasLifecycle;
 use Composer\InstalledVersions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,32 +19,15 @@ class PluginController extends Controller
             'id', 'name', 'description', 'composer_name', 'enable'
         ) + [
             'installed' => InstalledVersions::isInstalled($plugin->composer_name),
-            'supported' => $devices->supportsLegacyClass($plugin->widget_class_name),
+            'supported' => $devices->supports($plugin->widget_class_name),
         ]);
 
         return Inertia::render('Plugins', compact('plugins'));
     }
 
-    public function discover()
+    public function discover(PluginManager $plugins)
     {
-        $count = 0;
-        foreach (config('plugins.legacy') as $package => [$kind, $model]) {
-            if (!InstalledVersions::isInstalled($package)) {
-                continue;
-            }
-
-            $path = InstalledVersions::getInstallPath($package);
-            $metadata = json_decode(file_get_contents($path.'/composer.json'), true, flags: JSON_THROW_ON_ERROR);
-            $plugin = Plugin::firstOrCreate(['composer_name' => $package], [
-                'name' => class_basename($model),
-                'description' => $metadata['description'] ?? $kind,
-                'provider' => $metadata['extra']['laravel']['providers'][0] ?? '',
-                'widget_class_name' => $model,
-                'url' => $metadata['homepage'] ?? '',
-                'enable' => false,
-            ]);
-            $count += (int) $plugin->wasRecentlyCreated;
-        }
+        $count = $plugins->discover();
 
         return redirect('/plugins')->with('status', "Nouveaux plugins détectés · $count");
     }
@@ -61,11 +47,16 @@ class PluginController extends Controller
         $input = $request->validate(['plugin' => 'required|integer|exists:plugins,id']);
         $plugin = Plugin::findOrFail($input['plugin']);
         abort_unless(InstalledVersions::isInstalled($plugin->composer_name)
-            && $devices->supportsLegacyClass($plugin->widget_class_name), 422);
+            && $devices->supports($plugin->widget_class_name), 422);
 
         if ((bool) $plugin->enable !== $enabled) {
-            $sensor = $devices->legacyModel($plugin->widget_class_name);
-            $enabled ? $sensor->onEnable() : $sensor->onDisable();
+            $implementation = app(PluginManager::class)->get($plugin->composer_name);
+            if ($implementation instanceof LegacyPlugin) {
+                $model = $devices->legacyModel($plugin->widget_class_name);
+                $enabled ? $model->onEnable() : $model->onDisable();
+            } elseif ($implementation instanceof HasLifecycle) {
+                $enabled ? $implementation->onEnable() : $implementation->onDisable();
+            }
             $plugin->enable = $enabled;
             $plugin->save();
         }

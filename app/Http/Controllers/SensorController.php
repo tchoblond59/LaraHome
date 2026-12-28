@@ -32,11 +32,14 @@ class SensorController extends Controller
             'node_address' => 'required',
             'sensor_address' => 'required',
             'classname' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($devices) {
-                if (!$devices->supportsLegacyClass($value)) {
+                if (!$devices->supports($value) || ! \App\Plugin::isEnabled(explode(':', $devices->type($value))[0])) {
                     $fail('Unknown sensor plugin.');
                 }
             }],
         ]);
+        if ($devices->widget($validated['classname'])) {
+            $validated['classname'] = $devices->type($validated['classname']);
+        }
         Sensor::create($validated);
         return redirect()->back();
     }

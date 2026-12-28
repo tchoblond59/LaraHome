@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Tchoblond59\LaraLight\Models\LaraLightConfig;
 use Tchoblond59\SSCompteur\Models\SSCompteurHistory;
-use Tchoblond59\SSRelay\Models\SSRelayConfig;
 use Tchoblond59\SSTemp\Models\SSTemp;
 use Tchoblond59\SSTemp\Models\SSTempConfig;
 use Tchoblond59\SSTemp\Models\SSTempEmail;
@@ -37,17 +36,12 @@ final class DeviceSettingsController extends Controller
 
         $sensor = $widget->sensor;
         $kind = $data->kind($sensor);
-        abort_if($kind === 'unknown', 404);
+        abort_if($kind === 'unknown' || app(\App\Devices\DeviceRegistry::class)->widget($sensor->classname), 404);
         $readings = Message::where('node_address', $sensor->node_address)
             ->where('sensor_address', $sensor->sensor_address)->where('command', 1);
         $props = match ($kind) {
             'light' => $this->light($sensor),
             'shutter' => $this->shutter($sensor),
-            'relay' => [
-                'config' => SSRelayConfig::firstWhere('sensor_id', $sensor->id),
-                'history' => $readings->latest()->limit(10)->get(['created_at', 'value']),
-                'canConfigure' => $request->user()->hasRole('tech') || $request->user()->can('update sensor'),
-            ],
             'temperature' => $this->temperature($sensor),
             'motion' => ['history' => $readings->where('type', 16)->where('value', 1)
                 ->where('created_at', '>=', now()->subWeek())->selectRaw('DATE(created_at) as day, count(*) as total')

@@ -74,6 +74,21 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.getByText('Annuler', { exact: true }).click()
   assert.equal(await cells.first().getAttribute('data-widget'), '1')
+  data.props.widgets = [
+    { ...data.props.widgets[0], name: 'Prise', component: 'switch', kind: 'relay', label: 'Relais', value: 0, actions: [{ id: 'on', name: 'Allumer' }] },
+  ]
+  let command
+  await page.route('**/dashboard/1/widget/1/action', route => {
+    command = route.request().postDataJSON()
+    return route.fulfill({ json: { status: 'simulated', effects: [{ kind: 'relay', sensor: 1, value: 1 }] } })
+  })
+  await page.reload()
+  const relay = page.getByRole('switch', { name: 'Prise' })
+  await relay.click()
+  await page.getByText('Allumé', { exact: true }).waitFor()
+  assert.deepEqual(command, { action: 'on' })
+  assert.equal(await relay.getAttribute('aria-checked'), 'true')
+  assert(await relay.isDisabled())
   for (const [component, props] of [
     ['Auth', { mode: 'login', userName: null }],
     ['Management', { section: 'user', action: 'create' }],

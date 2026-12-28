@@ -46,7 +46,7 @@
     regexp: "{{ item.pattern }}"
     replace: "{{ item.value }}"
   loop:
-    - pattern: '(?m)^upstream websocket_dom_groupemaurizi_com\s*\{\s*server 127\.0\.0\.1:6001;\s*\}\s*'
+    - pattern: '(?m)^upstream websocket_{{ domain | replace(".", "_") | regex_escape }}\s*\{\s*server 127\.0\.0\.1:6001;\s*\}\s*'
       value: ''
     - pattern: 'fastcgi_pass unix:[^;]+;'
       value: 'fastcgi_pass unix:{{ socket }};'

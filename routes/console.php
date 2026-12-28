@@ -24,3 +24,7 @@ Artisan::command('larahome:plugins:list', function (\App\Plugins\PluginManager $
     }
     $this->table(['Package', 'Name', 'Device types'], $rows);
 })->describe('List registered LaraHome plugins and their device types');
+
+Artisan::command('larahome:plugins:discover', function (\App\Plugins\PluginManager $plugins) {
+    $this->info('Nouveaux plugins détectés · '.$plugins->discover());
+})->describe('Register installed plugins without changing existing activation settings');

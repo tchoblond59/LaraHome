@@ -11,7 +11,8 @@ use App\Plugin;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Tchoblond59\LaraLight\Models\LaraLightCommand;
-use Tchoblond59\SSRelay\Controllers\SSRelayController;
+use App\Devices\DeviceActions;
+use LaraHome\Contracts\Enums\CommandStatus;
 
 final class DashboardActionController extends Controller
 {
@@ -26,10 +27,33 @@ final class DashboardActionController extends Controller
         $this->authorize('show', $board);
         $row = $board->widgets()->with('sensor')->findOrFail($widget);
         $kind = $data->kind($row->sensor);
+        abort_if($kind === 'unknown', 422);
+        $type = $devices->type($row->sensor->classname);
+        abort_unless(Plugin::isEnabled(explode(':', $type)[0]), 403);
+        if ($definition = $devices->widget($type)) {
+            $request->validate(['action' => ['required', 'string']]);
+            $parameters = $request->except(['action', '_token']);
+            $action = DeviceActions::validated($devices->resolve($row->sensor), $request->input('action'), $parameters);
+            if (config('plugins.preview')) {
+                abort_unless($definition->component === 'switch' && in_array($action->definition()->id, ['on', 'off'], true), 422);
+                $effects = [['kind' => $kind, 'sensor' => $row->sensor_id, 'value' => $action->definition()->id === 'on' ? 1 : 0]];
+                $this->live->simulation($id, $effects);
+
+                return response()->json(['status' => 'simulated', 'effects' => $effects]);
+            }
+            $result = $action->execute($parameters);
+            $this->live->refresh($id);
+
+            return response()->json(['status' => $result->status->value, 'commandId' => $result->id], match ($result->status) {
+                CommandStatus::Failed => 502,
+                CommandStatus::Timeout => 504,
+                default => 200,
+            });
+        }
+
         $allowed = match ($kind) {
             'light' => ['level', 'mode'],
             'shutter' => ['open', 'close', 'stop', 'position'],
-            'relay' => ['on', 'off'],
             default => [],
         };
         $input = $request->validate([
@@ -37,15 +61,12 @@ final class DashboardActionController extends Controller
             'value' => ['required_if:action,level,position', 'integer', 'between:0,100'],
             'mode' => ['required_if:action,mode', 'in:auto,manual,time'],
         ]);
-        $package = explode(':', $devices->type($row->sensor->classname))[0];
-        abort_if(Plugin::where('composer_name', $package)->where('enable', false)->exists(), 403);
         if (config('plugins.preview')) {
             $effect = ['kind' => $kind, 'sensor' => $row->sensor_id];
             $effect += match ($input['action']) {
                 'mode' => ['mode' => $input['mode']],
-                'on' => ['value' => 1],
                 'close' => ['value' => 100],
-                'off', 'open' => ['value' => 0],
+                'open' => ['value' => 0],
                 'stop' => [],
                 default => ['value' => (int) $input['value']],
             };
@@ -71,12 +92,6 @@ final class DashboardActionController extends Controller
                 'stop' => $sensor->stop(),
                 'position' => $sensor->setValue($input['value']),
             };
-        } else {
-            $params = ['id' => $row->id];
-            if ($action === 'on') {
-                $params['state'] = 1;
-            }
-            app(SSRelayController::class)->toggle(new Request($params));
         }
 
         $this->live->refresh($id);

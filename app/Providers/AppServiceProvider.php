@@ -36,6 +36,10 @@ class AppServiceProvider extends ServiceProvider
                 $plugins[] = $app->make($provider);
             }
 
+            foreach ($app->tagged(\LaraHome\Contracts\Plugins\PluginInterface::class) as $plugin) {
+                $plugins[] = $plugin;
+            }
+
             return new PluginManager(...$plugins);
         });
         $this->app->scoped(DeviceRegistry::class);

@@ -129,8 +129,8 @@ class SensorStateTest extends TestCase
         $this->record('20.5');
         $this->record('1', ['type' => 2]);
         $widgets = new \Illuminate\Database\Eloquent\Collection;
-        foreach ([SSTemp::class, SSRelay::class] as $class) {
-            $sensor = new Sensor(['node_address' => 3, 'sensor_address' => 4, 'classname' => $class]);
+        foreach ([SSTemp::class, SSRelay::class] as $index => $class) {
+            $sensor = new Sensor(['id' => $index + 1, 'node_address' => 3, 'sensor_address' => 4, 'classname' => $class]);
             $widgets->push((new Widget)->setRelation('sensor', $sensor));
         }
 
