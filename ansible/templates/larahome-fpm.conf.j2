@@ -1,6 +1,7 @@
 [global]
 daemonize = no
-error_log = /proc/self/fd/2
+error_log = syslog
+syslog.ident = larahome-fpm
 [larahome]
 user = {{ site_user }}
 group = {{ site_user }}
