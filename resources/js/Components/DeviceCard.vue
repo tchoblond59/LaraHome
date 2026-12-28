@@ -13,14 +13,17 @@ watch(() => [props.item.value, props.busy], () => { level.value = props.item.val
 const lit = computed(() => (props.item.value ?? 0) > 0)
 const shutter = computed(() => props.item.value == null ? 'Inconnu' : level.value === 0 ? 'Ouvert' : level.value === 100 ? 'Fermé' : 'Fermé à ' + level.value + ' %')
 const kinds = { light: 'Éclairage', shutter: 'Volet', counter: 'Compteur de cycles', relay: 'Relais', temperature: 'Température', motion: 'Présence', meter: 'Énergie du mois', unknown: 'Indisponible' }
-const title = computed(() => props.item.kind === 'shutter' ? props.item.name.replace(/^volet /i, '').replace(/^./, c => c.toUpperCase()) : props.item.name)
+const title = computed(() => props.item.component === 'shutter' ? props.item.name.replace(/^volet /i, '').replace(/^./, c => c.toUpperCase()) : props.item.name)
+function can(action: string) {
+  return !props.busy && props.item.actions?.some(command => command.id === action)
+}
 function toggle() {
   emit('change', { action: 'level', value: lit.value ? 0 : 100 })
 }
 </script>
 
 <template>
-  <article class="device" :data-tall="item.height > 1" :style="item.color ? { '--accent': item.color } : {}" :data-tinted="!!item.color" :class="{ sunny: item.kind === 'light' && lit }" :aria-busy="busy">
+  <article class="device" :data-tall="item.height > 1" :style="item.color ? { '--accent': item.color } : {}" :data-tinted="!!item.color" :class="{ sunny: item.component === 'dimmer' && lit }" :aria-busy="busy">
     <div class="flex items-start justify-between gap-2">
       <div class="flex min-w-0 items-center gap-2">
         <span v-if="item.icon" class="custom-icon"><component :is="icons[item.icon][0]" :size="21"/></span>
@@ -33,7 +36,7 @@ function toggle() {
       <Link v-else-if="item.settings" :href="item.settings" class="icon" :aria-label="'Réglages de ' + item.name"><Settings2 :size="17"/></Link>
     </div>
     <SwitchWidget v-if="item.component === 'switch'" :item="item" :busy="busy || editing" @change="emit('change', $event)" />
-    <div v-else-if="item.kind === 'light'" class="my-auto flex items-center justify-between gap-2 py-3">
+    <div v-else-if="item.component === 'dimmer'" class="my-auto flex items-center justify-between gap-2 py-3">
       <div class="flex items-center gap-3">
         <svg viewBox="0 0 56 60" width="50" height="55" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
           <circle v-if="lit" cx="28" cy="27" r="26" fill="#ffdf81" stroke="none"/>
@@ -42,9 +45,9 @@ function toggle() {
         </svg>
         <strong class="text-xl tabular-nums">{{ item.value == null ? '—' : !lit ? 'Éteint' : level + ' %' }}</strong>
       </div>
-      <button class="switch" role="switch" :aria-checked="lit" :aria-label="item.name" :disabled="busy" @click="toggle"><span/></button>
+      <button class="switch" role="switch" :aria-checked="lit" :aria-label="item.name" :disabled="!can('level')" @click="toggle"><span/></button>
     </div>
-    <div v-else-if="item.kind === 'shutter'" class="my-auto flex items-center justify-between gap-2 py-3">
+    <div v-else-if="item.component === 'shutter'" class="my-auto flex items-center justify-between gap-2 py-3">
       <svg viewBox="0 0 72 56" width="68" height="54" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <rect x="7" y="4" width="58" height="46" rx="3" fill="#d9eee9"/>
         <circle cx="47" cy="22" r="7" fill="#f3c469" stroke="none"/>
@@ -69,12 +72,12 @@ function toggle() {
       <strong class="text-2xl">{{ item.value == null ? '—' : item.value + ' kWh' }}</strong>
       <p class="text-sm">{{ item.description }}</p>
     </div>
-    <input v-if="item.kind === 'light' || item.kind === 'shutter'" v-model.number="level" type="range" min="0" max="100" :disabled="busy" class="w-full cursor-pointer accent-teal-900" :aria-label="(item.kind === 'light' ? 'Luminosité ' : 'Fermeture ') + item.name" @change="emit('change', { action: item.kind === 'light' ? 'level' : 'position', value: level })">
-    <div v-if="item.kind === 'shutter'" class="controls">
-      <button v-for="(symbol, key) in { open: ArrowUp, stop: Square, close: ArrowDown }" :key="key" :disabled="busy" :aria-label="({open:'Ouvrir',stop:'Stop',close:'Fermer'}[key]) + ' ' + item.name" @click="emit('change', { action: key })"><component :is="symbol" :size="key === 'stop' ? 14 : 18"/></button>
+    <input v-if="item.component === 'dimmer' || item.component === 'shutter'" v-model.number="level" type="range" min="0" max="100" step="1" :aria-valuetext="level + ' %'" :disabled="!can(item.component === 'dimmer' ? 'level' : 'position')" class="w-full cursor-pointer accent-teal-900" :aria-label="(item.component === 'dimmer' ? 'Luminosité ' : 'Fermeture ') + item.name" @change="emit('change', { action: item.component === 'dimmer' ? 'level' : 'position', value: level })">
+    <div v-if="item.component === 'shutter'" class="controls">
+      <button v-for="(symbol, key) in { open: ArrowUp, stop: Square, close: ArrowDown }" :key="key" :disabled="!can(key)" :aria-label="({open:'Ouvrir',stop:'Stop',close:'Fermer'}[key]) + ' ' + item.name" @click="emit('change', { action: key })"><component :is="symbol" :size="key === 'stop' ? 14 : 18"/></button>
     </div>
-    <label v-if="item.kind === 'light'" class="mt-3 flex items-center justify-between text-sm font-medium">Mode
-      <select :value="item.mode || ''" :disabled="busy" class="rounded-lg bg-black/5 p-2" @change="emit('change', { action: 'mode', mode: ($event.target as HTMLSelectElement).value })">
+    <label v-if="item.component === 'dimmer'" class="mt-3 flex items-center justify-between text-sm font-medium">Mode
+      <select :value="item.mode || ''" :disabled="!can('mode')" class="rounded-lg bg-black/5 p-2" @change="emit('change', { action: 'mode', mode: ($event.target as HTMLSelectElement).value })">
         <option value="" disabled>Inconnu</option><option value="manual">Manuel</option><option value="auto">Auto</option><option value="time">Horaire</option>
       </select>
     </label>

@@ -98,6 +98,42 @@ class DeviceRegistryTest extends TestCase
         $this->assertDatabaseCount('scenarios', 1);
     }
 
+    public function testNativeControlsShareConfigurationQueriesAndIsolatePreview(): void
+    {
+        $owner = \App\User::factory()->create();
+        $board = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
+        $this->actingAs($owner);
+        config(['plugins.preview' => true]);
+        $widgets = new \Illuminate\Database\Eloquent\Collection();
+        foreach ([\Tchoblond59\LaraLight\LaraLightPlugin::TYPE, \Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE] as $i => $type) {
+            $sensor = Sensor::create(['name' => 'Window', 'node_address' => 3, 'sensor_address' => $i, 'classname' => $type]);
+            foreach (range(1, 2) as $copy) {
+                $id = DB::table('widgets')->insertGetId(['name' => 'Card', 'dashboard_id' => $board, 'sensor_id' => $sensor->id]);
+                $widgets->push(\App\Widget::with('sensor')->findOrFail($id));
+            }
+        }
+
+        DB::enableQueryLog();
+        $cards = app(\App\Dashboards\WidgetData::class)->collect($widgets);
+        $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+        DB::disableQueryLog();
+        $this->assertSame(1, substr_count($queries, 'll_configs'));
+        $this->assertSame(1, substr_count($queries, 'roller_shutter_configs'));
+        $this->assertStringNotContainsString('sensor_states', $queries);
+        $this->assertSame(['dimmer', 'dimmer', 'shutter', 'shutter'], $cards->pluck('component')->all());
+        $this->assertSame(['level', 'mode'], array_column($cards[0]['actions'], 'id'));
+        $light = "/dashboard/$board/widget/".$cards[0]['id'].'/action';
+        $shutter = "/dashboard/$board/widget/".$cards[2]['id'].'/action';
+        $this->postJson($light, ['action' => 'mode', 'mode' => 'auto'])->assertJsonPath('effects.0.mode', 'auto');
+        $this->postJson($light, ['action' => 'mode', 'mode' => 'invalid'])->assertUnprocessable();
+        $this->postJson($light, ['action' => 'level', 'value' => -1])->assertUnprocessable();
+        $this->postJson($light, ['action' => 'level', 'value' => 0])->assertJsonPath('effects.0.value', 0);
+        $this->postJson($shutter, ['action' => 'stop'])->assertOk()->assertJsonMissingPath('effects.0.value');
+        $this->postJson($shutter, ['action' => 'open', 'value' => 1])->assertUnprocessable();
+        $this->assertDatabaseCount('ll_configs', 0);
+        $this->assertDatabaseCount('roller_shutter_configs', 0);
+    }
+
     public function testNativePluginReceivesTheRequestedSensor(): void
     {
         config(['plugins.providers' => [ExamplePlugin::class]]);

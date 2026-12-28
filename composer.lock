@@ -7444,9 +7444,10 @@
             "dist": {
                 "type": "path",
                 "url": "local-plugins/laralight",
-                "reference": "bc46bbb4f6d8b662003ae20b251d526144ca3b97"
+                "reference": "bdc2b7b0a63a279bcade9968f8e6602b6df958e7"
             },
             "require": {
+                "larahome/contracts": "^0.1",
                 "laravel/framework": "^12.0 || ^13.0",
                 "php": "~8.5.12"
             },
@@ -7600,9 +7601,10 @@
             "dist": {
                 "type": "path",
                 "url": "local-plugins/ssrollershutter",
-                "reference": "af9e661a29f0e186e2352b2861eb1b63f25f92c8"
+                "reference": "1aa8e60478171344a61284b9950950c8208daf70"
             },
             "require": {
+                "larahome/contracts": "^0.1",
                 "laravel/framework": "^12.0 || ^13.0",
                 "php": "~8.5.12"
             },

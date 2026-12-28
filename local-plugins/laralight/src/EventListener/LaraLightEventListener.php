@@ -30,7 +30,10 @@ class LaraLightEventListener
      */
     public function handle(MSMessageEvent $event)
     {
-        if($event->message->getType() == 16 && $event->message->getMessage()==1)//V_TRIPPED type for pir sensor
+        if (config('plugins.preview') || ! \App\Plugin::isEnabled(\Tchoblond59\LaraLight\LaraLightPlugin::ID)) {
+            return;
+        }
+        if($event->message->getCommand() == 1 && $event->message->getType() == 16 && $event->message->getMessage()==1)//V_TRIPPED type for pir sensor
         {
             //Get the pir sensor
             $pir_sensor = Sensor::where('node_address', $event->message->getNodeId())

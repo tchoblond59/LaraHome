@@ -41,7 +41,8 @@ try {
     ...data.props, board: { id: 1, name: 'Maison' }, preview: true,
     scenes: [], scenarios: [], sensors: [],
     widgets: [1, 2, 3].map(id => ({
-      id, sensorId: id, name: 'Lampe ' + id, kind: 'light', mode: 'auto', value: 50,
+      id, sensorId: id, name: 'Lampe ' + id, kind: 'light', component: 'dimmer', mode: 'auto', value: 50,
+      actions: [{ id: 'level', name: 'Luminosité' }, { id: 'mode', name: 'Mode' }],
       width: 1, height: 1, icon: null, color: null,
     })),
   }
@@ -74,6 +75,30 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.getByText('Annuler', { exact: true }).click()
   assert.equal(await cells.first().getAttribute('data-widget'), '1')
+  const commands = []
+  await page.route('**/dashboard/1/widget/*/action', route => {
+    const input = route.request().postDataJSON()
+    commands.push(input)
+    return route.fulfill({ json: { status: 'simulated', effects: [] } })
+  })
+  const brightness = page.getByRole('slider', { name: 'Luminosité Lampe 1' })
+  await brightness.press('ArrowRight')
+  await page.getByText('Lampe 1 · Commande simulée').waitFor({ timeout: 5000 })
+  assert.deepEqual(commands.pop(), { action: 'level', value: 51 })
+  const modeResponse = page.waitForResponse('**/widget/1/action', { timeout: 5000 })
+  await page.getByRole('combobox', { name: 'Mode' }).first().selectOption('manual')
+  await modeResponse
+  assert.deepEqual(commands.pop(), { action: 'mode', mode: 'manual' })
+  data.props.widgets = [{ ...data.props.widgets[0], kind: 'shutter', component: 'shutter', name: 'Salon',
+    actions: [{ id: 'stop', name: 'Arrêter' }, { id: 'position', name: 'Fermeture' }] }]
+  await page.reload()
+  assert(await page.getByRole('button', { name: 'Ouvrir Salon' }).isDisabled())
+  await page.getByRole('button', { name: 'Stop Salon' }).click()
+  await page.getByText('Salon · Arrêt simulé').waitFor({ timeout: 5000 })
+  assert.deepEqual(commands.pop(), { action: 'stop' })
+  await page.getByRole('slider', { name: 'Fermeture Salon' }).press('End')
+  await page.getByText('Salon · Commande simulée').waitFor({ timeout: 5000 })
+  assert.deepEqual(commands.pop(), { action: 'position', value: 100 })
   data.props.widgets = [
     { ...data.props.widgets[0], name: 'Prise', component: 'switch', kind: 'relay', label: 'Relais', value: 0, actions: [{ id: 'on', name: 'Allumer' }] },
   ]

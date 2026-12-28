@@ -29,29 +29,28 @@ class SSRollerShutterListener
      */
     public function handle(MSMessageEvent $event)
     {
-        if ($event->message->getCommand() != 1) {
+        $type = (int) $event->message->getType();
+        if ((int) $event->message->getCommand() !== 1 || ! in_array($type, [3, 29, 30, 31], true)
+            || ! \App\Plugin::isEnabled(\Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::ID)) {
+            return;
+        }
+        if ($type === 3 && ! preg_match('/^(?:[0-9]{1,2}|100)$/D', (string) $event->message->getMessage())) {
             return;
         }
         $sensor = SSRollerShutter::where('node_address', '=', $event->message->getNodeId())
             ->where('sensor_address', $event->message->getChildId())
-            ->whereIn('classname', [SSRollerShutter::class, '\\'.SSRollerShutter::class])->first();
-        if($sensor)
-        {
-            //\Log::info('Roller Shutter message type '.$event->message->getType());
-            $state = RollerShutterState::where('message_type', $event->message->getType())->first();
-            $config = $sensor->ensureConfig();
-            if($event->message->getType() == 3)//Send percent
-            {
-                $percent = $event->message->getMessage();
-                $config->percent = $percent;
-            }
-            else if($state)
-            {
-                $config->roller_shutter_state_id = $state->id;
-            }
-            $config->save();
-            $event = new SSRollerShutterEvent($sensor, $sensor->config, $sensor->config->state);
-            event($event);
+            ->whereIn('classname', [\Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE, SSRollerShutter::class, '\\'.SSRollerShutter::class])->first();
+        if (! $sensor) {
+            return;
         }
+
+        $config = $sensor->ensureConfig();
+        if ($type === 3) {
+            $config->percent = (int) $event->message->getMessage();
+        } else {
+            $config->roller_shutter_state_id = RollerShutterState::where('message_type', $type)->firstOrFail()->id;
+        }
+        $config->save();
+        event(new SSRollerShutterEvent($sensor, $config, $config->state));
     }
 }

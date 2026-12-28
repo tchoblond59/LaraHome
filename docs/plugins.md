@@ -55,7 +55,28 @@ Netatmo est une dépendance d’intégration distincte. Le processus `mqtt:liste
 | `thermometer` | `temperature` en °C, `humidity` en % | Température inconnue, humidité masquée si absente |
 | `presence` | `detected` booléen | Aucune mesure, distincte de `false` |
 
-Le dashboard groupe les derniers états des trois plugins natifs en une requête. Dans un plugin, appeler `SensorState::reading($sensor, $type, $readings)`. Seule l’absence de collection déclenche une requête individuelle. Les dates affichées correspondent à la température ou au mouvement. Les deux widgets refusent les commandes. Les réglages restent soumis aux droits du tableau et à l’activation du plugin.
+Le dashboard groupe les derniers états de SSRelay, SSTemp et SSMotionSensor en une requête. Dans un plugin, appeler `SensorState::reading($sensor, $type, $readings)`. Seule l’absence de collection déclenche une requête individuelle. Les dates affichées correspondent à la température ou au mouvement. Les deux widgets refusent les commandes. Les réglages restent soumis aux droits du tableau et à l’activation du plugin.
+
+### Éclairages et volets
+
+[LaraLight](../local-plugins/laralight/README.md) et [SSRollerShutter](../local-plugins/ssrollershutter/README.md) déclarent leurs widgets, actions et routes de réglage dans leurs providers et leurs classes de plugin. Les réglages restent accessibles depuis la roue dentée. Les URL historiques et les noms de modèles en base restent acceptés.
+
+| Composant | État | Actions et paramètres |
+| --- | --- | --- |
+| `dimmer` | `level` et `mode` | `level` avec `value` entier de 0 à 100, `mode` avec `mode` égal à `manual`, `auto` ou `time` |
+| `shutter` | `position` en pourcentage de fermeture | `open`, `stop` et `close` sans paramètre, `position` avec `value` entier de 0 à 100 |
+
+Pour un équipement dont l’état provient d’une table dédiée, implémenter [LoadsDashboardReadings](../app/Devices/LoadsDashboardReadings.php). Le registre groupe les capteurs par classe et transmet au constructeur une collection indexée par identifiant. Une collection vide signifie que la lecture a déjà été faite. Chaque type présent ajoute une seule requête, quel que soit le nombre de cartes.
+
+[DashboardAction](../app/Devices/DashboardAction.php) est un utilitaire de l’hôte qui implémente `ActionInterface`. Il sépare la simulation de l’exécution et accepte une liste de valeurs autorisées pour les paramètres textuels. Ces deux extensions Laravel sont fournies par LaraHome. Le paquet de contrats reste en version 0.1.0.
+
+Exemple de corps JSON pour `POST /dashboard/{id}/widget/{widget}/action`, après authentification et avec le jeton CSRF de la session.
+
+```json
+{"action":"position","value":35}
+```
+
+En aperçu, la réponse `simulated` contient les changements à appliquer localement. Un arrêt simulé conserve la position. En utilisation normale, `sent` indique que la commande a été envoyée et `confirmed` que le mode a été enregistré localement. La validation refuse les actions inconnues et les paramètres supplémentaires. L’interface désactive les commandes que le serveur ne déclare pas.
 
 ### Compatibilité des anciens capteurs
 

@@ -14,6 +14,32 @@ use Tchoblond59\SSRollerShutter\Models\SSRollerShutter;
 
 class SSRollerShutterController extends Controller
 {
+    public function show(int $id)
+    {
+        $widget = Widget::with(['sensor', 'dashboard'])->findOrFail($id);
+        $this->authorize('show', $widget->dashboard);
+        abort_unless(\App\Plugin::isEnabled(\Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::ID), 403);
+        $sensor = $widget->sensor;
+        $devices = app(\App\Devices\DeviceRegistry::class);
+        abort_unless($devices->supports($sensor->classname)
+            && $devices->type($sensor->classname) === \Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE, 404);
+
+        return \Inertia\Inertia::render('DeviceSettings', $this->shutter($sensor) + [
+            'kind' => 'shutter',
+            'widget' => $widget->only('id', 'sensor_id', 'name', 'dashboard_id'),
+        ]);
+    }
+
+    private function shutter(Sensor $sensor): array
+    {
+        $states = \App\SensorState::where('node_address', $sensor->node_address)->where('command', 1)
+            ->where(fn ($query) => $query->where(['sensor_address' => 6, 'type' => 17])
+                ->orWhere(['sensor_address' => 3, 'type' => 0]))
+            ->pluck('value', 'type');
+
+        return ['power' => $states->get(17), 'temperature' => $states->get(0)];
+    }
+
     public function open(Request $request)
     {
         $this->validate($request, [
@@ -81,7 +107,7 @@ class SSRollerShutterController extends Controller
     {
         $this->validate($request, [
             'nom' => 'required',
-            'commande' => 'required',
+            'commande' => 'required|in:29,30',
         ]);
         $sensor = Sensor::findOrFail($id);
         $commande = new MSCommand();

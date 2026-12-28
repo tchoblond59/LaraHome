@@ -24,8 +24,8 @@ class SSRollerShutterServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function register()
+    public function register(): void
     {
-        //$this->app->make('tchoblond59\ssrollershutter');
+        $this->app->tag(SSRollerShutterPlugin::class, \LaraHome\Contracts\Plugins\PluginInterface::class);
     }
 }

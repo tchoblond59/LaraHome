@@ -11,9 +11,12 @@ class LaraLightCommand extends Model implements CommandInterface
     protected $guarded = ['created_at', 'updated_at'];
     public function play()
     {
+        if (config('plugins.preview') || ! \App\Plugin::isEnabled(\Tchoblond59\LaraLight\LaraLightPlugin::ID)) {
+            return;
+        }
         if($this->type == 'SWITCH_OFF_ALL')
         {
-            $lights = LaraLight::where('classname', '\Tchoblond59\LaraLight\Models\LaraLight')->get();
+            $lights = LaraLight::whereIn('classname', [\Tchoblond59\LaraLight\LaraLightPlugin::TYPE, LaraLight::class, '\\'.LaraLight::class])->get();
             foreach ($lights as $light)
             {
                 $light->setLevel(0);
@@ -22,7 +25,7 @@ class LaraLightCommand extends Model implements CommandInterface
         }
         else if($this->type == 'SWITCH_ON_ALL')
         {
-            $lights = LaraLight::where('classname', '\Tchoblond59\LaraLight\Models\LaraLight')->get();
+            $lights = LaraLight::whereIn('classname', [\Tchoblond59\LaraLight\LaraLightPlugin::TYPE, LaraLight::class, '\\'.LaraLight::class])->get();
             foreach ($lights as $light)
             {
                 $light->setLevel(100);

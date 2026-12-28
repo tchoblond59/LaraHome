@@ -9,7 +9,7 @@ use App\Devices\DeviceRegistry;
 use App\MSCommand;
 use App\Plugin;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use App\Devices\DashboardAction;
 use Tchoblond59\LaraLight\Models\LaraLightCommand;
 use App\Devices\DeviceActions;
 use LaraHome\Contracts\Enums\CommandStatus;
@@ -30,73 +30,32 @@ final class DashboardActionController extends Controller
         abort_if($kind === 'unknown', 422);
         $type = $devices->type($row->sensor->classname);
         abort_unless(Plugin::isEnabled(explode(':', $type)[0]), 403);
-        if ($definition = $devices->widget($type)) {
-            $request->validate(['action' => ['required', 'string']]);
-            $parameters = $request->except(['action', '_token']);
-            $action = DeviceActions::validated($devices->resolve($row->sensor), $request->input('action'), $parameters);
-            if (config('plugins.preview')) {
-                abort_unless($definition->component === 'switch' && in_array($action->definition()->id, ['on', 'off'], true), 422);
-                $effects = [['kind' => $kind, 'sensor' => $row->sensor_id, 'value' => $action->definition()->id === 'on' ? 1 : 0]];
-                $this->live->simulation($id, $effects);
-
-                return response()->json(['status' => 'simulated', 'effects' => $effects]);
-            }
-            $result = $action->execute($parameters);
-            $this->live->refresh($id);
-
-            return response()->json(['status' => $result->status->value, 'commandId' => $result->id], match ($result->status) {
-                CommandStatus::Failed => 502,
-                CommandStatus::Timeout => 504,
-                default => 200,
-            });
-        }
-
-        $allowed = match ($kind) {
-            'light' => ['level', 'mode'],
-            'shutter' => ['open', 'close', 'stop', 'position'],
-            default => [],
-        };
-        $input = $request->validate([
-            'action' => ['required', 'string', Rule::in($allowed)],
-            'value' => ['required_if:action,level,position', 'integer', 'between:0,100'],
-            'mode' => ['required_if:action,mode', 'in:auto,manual,time'],
-        ]);
+        $definition = $devices->widget($type);
+        abort_unless($definition, 422);
+        $request->validate(['action' => ['required', 'string']]);
+        $parameters = $request->except(['action', '_token']);
+        $action = DeviceActions::validated($devices->resolve($row->sensor), $request->input('action'), $parameters);
         if (config('plugins.preview')) {
-            $effect = ['kind' => $kind, 'sensor' => $row->sensor_id];
-            $effect += match ($input['action']) {
-                'mode' => ['mode' => $input['mode']],
-                'close' => ['value' => 100],
-                'open' => ['value' => 0],
-                'stop' => [],
-                default => ['value' => (int) $input['value']],
-            };
-            $this->live->simulation($id, [$effect]);
-
-            return response()->json(['status' => 'simulated', 'effects' => [$effect]]);
-        }
-
-        $sensor = $devices->resolve($row->sensor)->sensor;
-        $action = $input['action'];
-        if ($kind === 'light') {
-            abort_unless($sensor->config, 409, 'Configuration manquante');
-            if ($action === 'mode') {
-                $sensor->config->mode = $input['mode'];
-                $sensor->config->save();
+            if ($action instanceof DashboardAction) {
+                $patch = $action->preview($parameters);
             } else {
-                $sensor->setLevel($input['value']);
+                abort_unless($definition->component === 'switch' && in_array($action->definition()->id, ['on', 'off'], true), 422);
+                $patch = ['value' => $action->definition()->id === 'on' ? 1 : 0];
             }
-        } elseif ($kind === 'shutter') {
-            match ($action) {
-                'open' => $sensor->open(),
-                'close' => $sensor->close(),
-                'stop' => $sensor->stop(),
-                'position' => $sensor->setValue($input['value']),
-            };
+            $effects = [['kind' => $kind, 'sensor' => $row->sensor_id] + $patch];
+            $this->live->simulation($id, $effects);
+
+            return response()->json(['status' => 'simulated', 'effects' => $effects]);
         }
 
+        $result = $action->execute($parameters);
         $this->live->refresh($id);
 
-        return response()->json(['status' => 'sent']);
+        return response()->json(['status' => $result->status->value, 'commandId' => $result->id], match ($result->status) {
+            CommandStatus::Failed => 502,
+            CommandStatus::Timeout => 504,
+            default => 200,
+        });
     }
 
     public function scene(int $id, int $scene)

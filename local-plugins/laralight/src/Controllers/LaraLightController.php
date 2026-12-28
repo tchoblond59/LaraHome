@@ -25,6 +25,35 @@ use Tchoblond59\LaraLight\Models\PeriodLevel;
 
 class LaraLightController extends Controller
 {
+    public function show(int $id)
+    {
+        $widget = Widget::with(['sensor', 'dashboard'])->findOrFail($id);
+        $this->authorize('show', $widget->dashboard);
+        abort_unless(\App\Plugin::isEnabled(\Tchoblond59\LaraLight\LaraLightPlugin::ID), 403);
+        $sensor = $widget->sensor;
+        $devices = app(\App\Devices\DeviceRegistry::class);
+        abort_unless($devices->supports($sensor->classname)
+            && $devices->type($sensor->classname) === \Tchoblond59\LaraLight\LaraLightPlugin::TYPE, 404);
+
+        return \Inertia\Inertia::render('DeviceSettings', $this->light($sensor) + [
+            'kind' => 'light',
+            'widget' => $widget->only('id', 'sensor_id', 'name', 'dashboard_id'),
+        ]);
+    }
+
+    private function light(Sensor $sensor): array
+    {
+        $config = LaraLightConfig::firstWhere('relay_id', $sensor->id);
+
+        return [
+            'config' => $config,
+            'sensors' => Sensor::orderBy('name')->get(['id', 'name']),
+            'periods' => \Illuminate\Support\Facades\DB::table('ll_periods_levels')->get(['id', 'from', 'to', 'light_level']),
+            'assigned' => $config ? \Illuminate\Support\Facades\DB::table('ll_periods_configs')->where('configuration_id', $config->id)
+                ->pluck('ll_periods_levels_id') : [],
+        ];
+    }
+
     public function __construct()
     {
         $this->middleware('auth');
@@ -35,7 +64,7 @@ class LaraLightController extends Controller
         $this->validate($request, [
             'from' => "required",
             'to' => "required",
-            'light_level' => "required",
+            'light_level' => 'required|integer|between:0,100',
         ]);
 
         $period = new Period();
@@ -67,7 +96,7 @@ class LaraLightController extends Controller
     {
         $this->validate($request, [
             'relay_id' => "required|exists:sensors,id",
-            'mode' => "required",
+            'mode' => 'required|in:auto,manual,time',
             'delay' => "required",
             'lux_limit' => "required",
         ]);
@@ -110,7 +139,7 @@ class LaraLightController extends Controller
     public function postConfiguration($id, Request $request)
     {
         $this->validate($request, [
-            'mode' => 'required',
+            'mode' => 'required|in:auto,manual,time',
             'lux_limit' => 'required|numeric',
             'delay' => 'required|numeric',
             'level_min' => 'required|numeric|min:0|max:100',
@@ -163,7 +192,10 @@ class LaraLightController extends Controller
     public function createCommand(Request $request)
     {
         $this->validate($request, [
-            'sensor' => 'nullable|exists:sensors,id'
+            'sensor' => 'required|exists:sensors,id',
+            'type' => 'required|in:SET_LEVEL,SWITCH_ON_ALL,SWITCH_OFF_ALL',
+            'value' => 'required_if:type,SET_LEVEL|nullable|integer|between:0,100',
+            'name' => 'required|string',
         ]);
 
         $ll_command = LaraLightCommand::create([

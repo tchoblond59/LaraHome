@@ -122,8 +122,6 @@ Route::post('/user/update/{id}', 'UserController@update')->middleware('auth');
 // Keep existing plugin bookmarks while the host owns the settings interface.
 Route::middleware('auth')->group(function () {
     foreach ([
-        'LaraLight/widget/{id}', 'LaraLight/widget/period/{id}', 'LaraLight/widget/periodConfig/{id}',
-        'SSRollerShutter/config/{id}',
         'widget/SSCompteur/{id}', 'widget/infos/{id}',
     ] as $uri) {
         Route::get($uri, 'DeviceSettingsController@show');

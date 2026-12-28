@@ -93,6 +93,13 @@ final class DeviceRegistry
         return $this->container->make($class);
     }
 
+    public function readingsLoader(string $name): ?string
+    {
+        $class = $this->types[$this->type($name)];
+
+        return is_subclass_of($class, LoadsDashboardReadings::class) ? $class : null;
+    }
+
     public function resolve(Sensor $sensor, ?Collection $readings = null): DeviceInterface
     {
         $key = $this->type($sensor->classname);

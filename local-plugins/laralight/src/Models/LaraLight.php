@@ -59,30 +59,16 @@ class LaraLight extends Sensor
     public function pirTriggered()
     {
         $ll_config = $this->config;
-        $light_level = 100;
         $now = Carbon::now();
-        $periods = $ll_config->periods()->where('from', '<=' ,$now->format('H:i:s'))->where('to', '>=', $now->format('H:i:s'));
-        if($periods->exists())//Find specific level for now
-        {
-            $periods = $periods->first();
-            $light_level = $periods->light_level;
-        }
-        if($ll_config->mode=='auto')//In auto mode
-        {
-            $lux=0;
-            if($ll_config->loadLightSensorValue())
-            {
-                \Log::info('No lux data for sensor '.$this->name);
-                $lux = $ll_config->getLux();
-            }
-            if($ll_config->lux_limit>=$lux)//Luminosity of the room is under limit
-            {
-                //Trigger the light
+        $period = $ll_config->periods()->where('from', '<=', $now->format('H:i:s'))
+            ->where('to', '>=', $now->format('H:i:s'))->first();
+        $light_level = $period?->light_level ?? 100;
+        if ($ll_config->mode === 'auto') {
+            $lux = $ll_config->loadLightSensorValue() ? $ll_config->getLux() : 0;
+            if ($ll_config->lux_limit >= $lux) {
                 $this->setLevel($light_level);
             }
-        }
-        else if($ll_config->mode == 'time' && $periods->exists())
-        {
+        } elseif ($ll_config->mode === 'time' && $period) {
             $this->setLevel($light_level);
         }
     }

@@ -26,7 +26,7 @@
             "url": "https://github.com/tchoblond59/LaraLight.git",
             "reference": "edfa0167c2439da05a5ce860c54bfde19f5ba5a7"
         },
-        "local_revision": "9166ad2d8877e12c9eb43ae3897743251c8af545",
+        "local_revision": "7f50c78b50730d0a24d7a33979d2deb97934db8d",
         "local_branch": "master"
     },
     {
@@ -54,7 +54,7 @@
             "url": "https://github.com/tchoblond59/SSRollerShutter.git",
             "reference": "ab90f15d6fc540a33f6e5088d0a9122cf05a0f26"
         },
-        "local_revision": "fe1be75f1b23410c3f963cddf6b327e09f05bb2c",
+        "local_revision": "d8eb5ed59eec11921296d52ffb53eb13b621963c",
         "local_branch": "master"
     },
     {

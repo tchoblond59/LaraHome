@@ -37,13 +37,8 @@ class LaraLightServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function register()
+    public function register(): void
     {
-        /*$this->app->singleton('tchoblond59.laralight.console.kernel', function($app) {
-            $dispatcher = $app->make(\Illuminate\Contracts\Events\Dispatcher::class);
-            return new \Tchoblond59\LaraLight\Console\Kernel($app, $dispatcher);
-        });
-
-        $this->app->make('tchoblond59.laralight.console.kernel');*/
+        $this->app->tag(LaraLightPlugin::class, \LaraHome\Contracts\Plugins\PluginInterface::class);
     }
 }

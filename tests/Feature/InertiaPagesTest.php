@@ -92,6 +92,8 @@ class InertiaPagesTest extends TestCase
             'light' => 'LaraLight/widget', 'shutter' => 'SSRollerShutter/config'] as $kind => $url) {
             $plugin = collect(config('plugins.legacy'))->first(fn ($entry) => $entry[0] === $kind);
             $sensor = Sensor::create(['name' => $kind, 'node_address' => 1, 'sensor_address' => 2, 'classname' => match ($kind) {
+                'light' => \Tchoblond59\LaraLight\LaraLightPlugin::TYPE,
+                'shutter' => \Tchoblond59\SSRollerShutter\SSRollerShutterPlugin::TYPE,
                 'relay' => \Tchoblond59\SSRelay\SSRelayPlugin::TYPE,
                 'temperature' => \Tchoblond59\SSTemp\SSTempPlugin::TYPE,
                 'motion' => \Tchoblond59\SSMotionSensor\SSMotionSensorPlugin::TYPE,

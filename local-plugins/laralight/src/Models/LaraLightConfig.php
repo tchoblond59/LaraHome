@@ -3,7 +3,7 @@
 namespace Tchoblond59\LaraLight\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Message;
+use App\SensorState;
 use App\Sensor;
 
 class LaraLightConfig extends Model
@@ -41,30 +41,17 @@ class LaraLightConfig extends Model
         return $this->belongsToMany('Tchoblond59\LaraLight\Models\Period', 'll_periods_configs', 'configuration_id', 'll_periods_levels_id');
     }
 
-    public function loadLightSensorValue()
+    public function loadLightSensorValue(): bool
     {
-        if($this->light_sensor_id)
-        {
-            $sensor = Sensor::find($this->light_sensor_id);
-            if($sensor)
-            {
-                $message = new Message();
-                $message = $message->whereSensorIs($sensor)
-                    ->where('command', '=', 1)
-                    ->where('type', '=', 37);
-                if($message->exists())
-                {
-                    $this->lux = $message->first()->value;
-                    return true;
-                }
-            }
-            else
-            {
-                return false;
-            }
-        }
-        else
+        $sensor = $this->lux_sensor;
+        $value = $sensor ? SensorState::currentValue($sensor->node_address, $sensor->sensor_address, 37) : null;
+        if (! is_numeric($value)) {
             return false;
+        }
+
+        $this->lux = (float) $value;
+
+        return true;
     }
 
     public function getLux()

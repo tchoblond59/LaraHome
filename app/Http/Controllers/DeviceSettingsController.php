@@ -4,13 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Dashboards\WidgetData;
 use App\Devices\CycleCounter;
-use App\Sensor;
-use App\SensorState;
 use App\Widget;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-use Tchoblond59\LaraLight\Models\LaraLightConfig;
 use Tchoblond59\SSCompteur\Models\SSCompteurHistory;
 use UgoWarembourg\Compteurcycle\Models\CompteurCycleConfig;
 use UgoWarembourg\Compteurcycle\Models\CompteurCycleErreur;
@@ -34,8 +30,6 @@ final class DeviceSettingsController extends Controller
         $kind = $data->kind($sensor);
         abort_if($kind === 'unknown' || app(\App\Devices\DeviceRegistry::class)->widget($sensor->classname), 404);
         $props = match ($kind) {
-            'light' => $this->light($sensor),
-            'shutter' => $this->shutter($sensor),
             'counter' => [
                 'config' => CompteurCycleConfig::firstWhere('sensor_id', $sensor->id),
                 'failures' => CompteurCycleErreur::where('sensor_id', $sensor->id)->latest()->paginate(20, ['created_at']),
@@ -46,29 +40,6 @@ final class DeviceSettingsController extends Controller
         return Inertia::render('DeviceSettings', $props + [
             'kind' => $kind, 'widget' => $widget->only('id', 'sensor_id', 'name', 'dashboard_id'),
         ]);
-    }
-
-    private function shutter(Sensor $sensor): array
-    {
-        $states = SensorState::where('node_address', $sensor->node_address)->where('command', 1)
-            ->where(fn ($query) => $query->where(['sensor_address' => 6, 'type' => 17])
-                ->orWhere(['sensor_address' => 3, 'type' => 0]))
-            ->pluck('value', 'type');
-
-        return ['power' => $states->get(17), 'temperature' => $states->get(0)];
-    }
-
-    private function light(Sensor $sensor): array
-    {
-        $config = LaraLightConfig::firstWhere('relay_id', $sensor->id);
-
-        return [
-            'config' => $config,
-            'sensors' => Sensor::orderBy('name')->get(['id', 'name']),
-            'periods' => DB::table('ll_periods_levels')->get(['id', 'from', 'to', 'light_level']),
-            'assigned' => $config ? DB::table('ll_periods_configs')->where('configuration_id', $config->id)
-                ->pluck('ll_periods_levels_id') : [],
-        ];
     }
 
     private function authorizedCounter(int $id): CompteurCycleConfig

@@ -44,7 +44,9 @@ class AutoSwitchOffCommand extends Command
      */
     public function handle()
     {
-        //AutoSwitch off light after X minutes elipsed
+        if (config('plugins.preview') || ! \App\Plugin::isEnabled(\Tchoblond59\LaraLight\LaraLightPlugin::ID)) {
+            return 0;
+        }
         \Log::info('AUTO OFF');
         $ll_configs = LaraLightConfig::where('state', '!=', '0')
             ->where(function ($query){
