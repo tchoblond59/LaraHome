@@ -1,6 +1,6 @@
 import type Echo from 'laravel-echo'
 import { connectReverb } from './reverb'
-import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import type { Effect, Named } from './dashboard'
 
@@ -10,17 +10,28 @@ export function useDashboardRealtime(
   props: { accountId?: number; preview: boolean; board: Named; reverbKey?: string | null; csrf: string },
   editing: Ref<boolean>, simulate: (effects: Effect[]) => void,
 ) {
-  const status = ref('')
-  const suspended = ref(document.hidden || !navigator.onLine)
+  const labels = { disabled: '', connecting: 'Temps réel · connexion…', retrying: 'Temps réel · reconnexion…', subscribed: 'En direct' }
+  const live = ref<keyof typeof labels>('disabled')
+  const online = ref(navigator.onLine)
+  const sessionFailed = ref(false)
+  const reconnect = ref(0)
+  const status = computed(() => !online.value ? 'Hors ligne'
+    : sessionFailed.value ? 'Session à vérifier · nouvelle tentative…' : labels[live.value])
+  const delays = [1000, 2000, 5000, 10000, 30000]
+  const delay = (attempt: number) => delays[Math.min(attempt, delays.length - 1)]
+  let sessionAttempt = 0
+  let socketAttempt = 0
+  let retry: ReturnType<typeof setTimeout> | undefined
   const syncing = ref(false)
   let pending: Promise<boolean> | undefined
   let cancel: (() => void) | undefined
-  let needsSync = suspended.value
+  let needsSync = document.hidden || !online.value
   let disposed = false
 
   function suspend() {
     needsSync = true
-    suspended.value = true
+    online.value = navigator.onLine
+    clearTimeout(retry)
     cancel?.()
   }
 
@@ -28,6 +39,7 @@ export function useDashboardRealtime(
     if (disposed || document.hidden || !navigator.onLine) return Promise.resolve(false)
     if (pending) return pending
     if (!needsSync) return Promise.resolve(true)
+    clearTimeout(retry)
     syncing.value = true
     const board = props.board.id
     const account = props.accountId
@@ -53,7 +65,12 @@ export function useDashboardRealtime(
           pending = undefined
           syncing.value = false
           needsSync = !success
-          suspended.value = !success
+          sessionFailed.value = !success
+          if (success) {
+            sessionAttempt = 0
+          } else if (!disposed && !document.hidden && navigator.onLine) {
+            retry = setTimeout(() => void resume(), delay(sessionAttempt++))
+          }
           resolve(success)
         },
       })
@@ -63,7 +80,8 @@ export function useDashboardRealtime(
 
   function wake() {
     needsSync = true
-    suspended.value = true
+    online.value = navigator.onLine
+    if (live.value === 'retrying' || live.value === 'connecting') reconnect.value++
     void resume()
   }
   function visibility() { if (document.hidden) suspend(); else wake() }
@@ -76,6 +94,7 @@ export function useDashboardRealtime(
   })
   onUnmounted(() => {
     disposed = true
+    clearTimeout(retry)
     cancel?.()
     document.removeEventListener('visibilitychange', visibility)
     window.removeEventListener('pageshow', restored)
@@ -84,46 +103,72 @@ export function useDashboardRealtime(
   })
 
   let socket: Echo<'reverb'> | undefined
-  watch(() => [props.board.id, props.reverbKey, props.csrf, suspended.value] as const, ([id, key, csrf, paused], _, cleanup) => {
-    status.value = ''
-    if (paused) {
-      status.value = 'Hors ligne'
-      return
-    }
-    if (!key) return
-    status.value = 'Connexion…'
-    const echo = connectReverb(key, csrf)
-    socket = echo
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let pending = false
-    function refresh() {
-      pending = true
-      if (timer || editing.value) return
-      timer = setTimeout(() => {
-        timer = undefined
-        if (editing.value) return
-        pending = false
-        router.reload({ only: ['widgets', 'scenes'] })
-      }, 200)
-    }
-    const stop = watch(editing, active => { if (!active && pending) refresh() })
-    echo.connector.pusher.connection.bind('state_change', ({ current }: { current: string }) => {
-      status.value = ['connecting', 'connected'].includes(current) ? 'Connexion…' : 'Hors ligne'
-    })
-    echo.private('dashboard.' + id)
-      .listen('.dashboard.changed', (event: Event) => {
-        if (event.type === 'refresh') refresh()
-        else if (event.type === 'simulation') simulate(event.effects)
+  watch([() => props.board.id, () => props.reverbKey, () => props.csrf, online, reconnect] as const,
+    ([id, key, csrf, connected], _, cleanup) => {
+      live.value = 'disabled'
+      if (!key || !connected) return
+      live.value = 'connecting'
+      const echo = connectReverb(key, csrf)
+      socket = echo
+      let closed = false
+      let socketRetry: ReturnType<typeof setTimeout> | undefined
+      function retrySocket() {
+        if (closed) return
+        live.value = 'retrying'
+        clearTimeout(socketRetry)
+        if (!document.hidden && navigator.onLine) {
+          socketRetry = setTimeout(() => {
+            if (!closed && !document.hidden && navigator.onLine) reconnect.value++
+          }, delay(socketAttempt++))
+        }
+      }
+      function checkSubscription() {
+        clearTimeout(socketRetry)
+        socketRetry = setTimeout(retrySocket, 10000)
+      }
+      checkSubscription()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let refreshPending = false
+      function refresh() {
+        refreshPending = true
+        if (timer || editing.value || document.hidden || needsSync) return
+        timer = setTimeout(() => {
+          timer = undefined
+          if (editing.value || document.hidden || needsSync) return
+          refreshPending = false
+          router.reload({ only: ['widgets', 'scenes'] })
+        }, 200)
+      }
+      const stop = watch(editing, active => { if (!active && refreshPending) refresh() })
+      echo.connector.pusher.connection.bind('state_change', ({ current }: { current: string }) => {
+        if (closed) return
+        live.value = 'retrying'
+        // Give Echo time to reconnect by itself before replacing a stalled client.
+        if (current === 'failed' || current === 'disconnected') retrySocket()
+        else if (current === 'connected' || current === 'connecting' || current === 'unavailable') checkSubscription()
       })
-      .subscribed(() => { status.value = 'En direct'; refresh() })
-      .error(() => { status.value = 'Hors ligne' })
-    cleanup(() => {
-      stop()
-      clearTimeout(timer)
-      echo.connector.pusher.connection.unbind('state_change')
-      echo.disconnect()
-      socket = undefined
-    })
-  }, { immediate: true })
+      echo.private('dashboard.' + id)
+        .listen('.dashboard.changed', (event: Event) => {
+          if (event.type === 'refresh') refresh()
+          else if (event.type === 'simulation') simulate(event.effects)
+        })
+        .subscribed(() => {
+          if (closed) return
+          clearTimeout(socketRetry)
+          socketAttempt = 0
+          live.value = 'subscribed'
+          refresh()
+        })
+        .error(retrySocket)
+      cleanup(() => {
+        closed = true
+        clearTimeout(socketRetry)
+        stop()
+        clearTimeout(timer)
+        echo.connector.pusher.connection.unbind('state_change')
+        echo.disconnect()
+        socket = undefined
+      })
+    }, { immediate: true })
   return { status, syncing, resume, wake, socketId: () => socket?.socketId() ?? '' }
 }

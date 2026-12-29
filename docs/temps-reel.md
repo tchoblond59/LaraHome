@@ -29,8 +29,13 @@ Activer `DASHBOARD_REALTIME=true` et définir les identifiants Reverb sur Larave
 
 Superviser `php artisan reverb:start` avec PHP CLI et pcntl. Terminer TLS sur le proxy et transmettre les connexions WebSocket de `/app/` à Reverb avec les en-têtes Upgrade et Connection. Garder `/apps/` sur le réseau interne. Voir [l’exemple Nginx local](../tools/preview/nginx.conf). Redémarrer Reverb après chaque changement de configuration. Les publications du tableau sont synchrones et ne nécessitent aucun worker.
 
-## Reprise sur téléphone
+## Reprise sur ordinateur et téléphone
 
-Le dashboard suspend Echo quand l’onglet passe en arrière-plan. Au retour au premier plan, à la restauration depuis le cache de navigation ou au retour du réseau, Inertia relit la session, les widgets et les scénarios. Le tableau conserve sa position et ses modifications de disposition en cours. Echo se réabonne ensuite au canal privé. Cette vérification HTTP fonctionne aussi sans Reverb.
+Le dashboard conserve la connexion Echo tant que le navigateur le permet. Pendant que l’onglet est masqué, il suspend les relectures des widgets. Au retour au premier plan, à la restauration depuis le cache de navigation ou au retour du réseau, Inertia relit la session, les widgets et les scénarios. Le tableau conserve sa position et ses modifications de disposition en cours.
+
+- **En direct** indique que le canal privé du tableau est abonné.
+- **Temps réel · reconnexion…** concerne les mises à jour automatiques. Si la session est valide et que le serveur HTTP répond, les boutons restent utilisables.
+- **Session à vérifier** indique que la synchronisation HTTP a échoué. Une nouvelle vérification est programmée après 1, 2, 5, 10 puis 30 secondes, avec un maximum de 30 secondes entre tentatives. Une commande attend une vérification réussie.
+- **Hors ligne** indique que le navigateur signale une perte de réseau.
 
 Un premier appui pendant la synchronisation attend sa fin, dans la limite de dix secondes. Si la session a expiré, Laravel peut demander une nouvelle connexion. Après un refus de session ou une perte de réponse, aucune commande n’est rejouée automatiquement. Après quinze secondes sans confirmation, vérifier l’état réel de l’équipement avant de réessayer.

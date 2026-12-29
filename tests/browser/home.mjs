@@ -120,7 +120,58 @@ try {
   assert.equal(rejected, 1)
   assert.equal(commands.length, 0)
   assert.equal(resumes, 2)
+  // A transient HTTP failure on desktop tab restore must recover without another click.
+  await page.route('http://localhost/', route => route.abort('failed'), { times: 1 })
+  const retryResponse = page.waitForResponse(response => response.headers()['x-inertia'] === 'true', { timeout: 5000 })
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.getByText('Session à vérifier · nouvelle tentative…').waitFor({ timeout: 3000 })
+  await retryResponse
+  assert.equal(resumes, 3)
+  assert.equal(commands.length, 0)
   await page.unroute('http://localhost/', resumeRoute)
+
+  // A failed private-channel subscription must not block a valid HTTP command.
+  data.props.reverbKey = 'board-test'
+  let subscriptions = 0
+  const authRoute = route => {
+    subscriptions++
+    if (subscriptions === 1) return route.fulfill({ status: 503, json: {} })
+    return route.fulfill({ json: { auth: 'board-test:signed' } })
+  }
+  const boardRoute = route => route.request().headers()['x-inertia'] === 'true'
+    ? route.fulfill({ json: data, headers: { 'X-Inertia': 'true' } }) : route.fallback()
+  await page.route('http://localhost/', boardRoute)
+  await page.route('**/broadcasting/auth', authRoute)
+  await page.routeWebSocket('**/app/board-test**', ws => {
+    ws.onMessage(raw => {
+      const packet = JSON.parse(raw)
+      if (packet.event === 'pusher:subscribe') {
+        assert.equal(packet.data.channel, 'private-dashboard.1')
+        ws.send(JSON.stringify({ event: 'pusher_internal:subscription_succeeded', channel: packet.data.channel, data: '{}' }))
+      }
+    })
+    ws.send(JSON.stringify({ event: 'pusher:connection_established', data: JSON.stringify({ socket_id: '1.2', activity_timeout: 30 }) }))
+  })
+  await page.reload()
+  await page.getByText('Temps réel · reconnexion…').waitFor({ timeout: 5000 })
+  await brightness.press('ArrowRight')
+  await page.getByText('Lampe 1 · Commande simulée').waitFor({ timeout: 5000 })
+  await page.getByText('En direct', { exact: true }).waitFor({ timeout: 5000 })
+  assert.equal(subscriptions, 2)
+  assert.deepEqual(commands.splice(0), [{ action: 'level', value: 51 }])
+  const restoredBoard = page.waitForResponse(response => response.request().headers()['x-inertia-partial-data']?.includes('csrf'), { timeout: 5000 })
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await restoredBoard
+  await page.getByText('En direct', { exact: true }).waitFor({ timeout: 5000 })
+  assert.equal(subscriptions, 2)
+  await page.unroute('**/broadcasting/auth', authRoute)
+  await page.unroute('http://localhost/', boardRoute)
+  delete data.props.reverbKey
   data.props.widgets = [{ ...data.props.widgets[0], kind: 'shutter', plugin: 'tchoblond59/ssrollershutter', component: 'shutter', name: 'Salon',
     actions: [{ id: 'stop', name: 'Arrêter' }, { id: 'position', name: 'Fermeture' }] }]
   await page.reload()
