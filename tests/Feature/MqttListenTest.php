@@ -22,6 +22,24 @@ class MqttListenTest extends TestCase
         Event::fake([MSMessageEvent::class]);
     }
 
+    public function testStoredFrameIsPushedPrivatelyEvenWithoutWidgets(): void
+    {
+        config(['broadcasting.dashboard_enabled' => true]);
+        $driver = Mockery::mock();
+        \Illuminate\Support\Facades\Broadcast::shouldReceive('connection')->once()->with('reverb')->andReturn($driver);
+        $driver->shouldReceive('broadcast')->once()->with(
+            Mockery::on(fn ($channels) => count($channels) === 1 && (string) $channels[0] === 'private-messages'),
+            'message.received',
+            Mockery::on(fn ($row) => $row['value'] === '0' && $row['command'] === 0 && $row['type'] === 0
+                && $row['node_address'] === 1 && $row['sensor_address'] === 2 && $row['ack'] === 0
+                && isset($row['created_at']) && \App\Message::whereKey($row['id'])->exists())
+        );
+        $receiver = app(MySensorsReceiver::class);
+        $receiver->receive('house/out/1/2/0/0/0', '0', true);
+        $receiver->receive('house/out/1/2/0/0/0', '0', false, true);
+        $this->assertTrue($receiver->receive('house/out/1/2/0/0/0', '0', false));
+    }
+
     private function broker(bool $probe): void
     {
         $client = $this->mock(MqttClient::class);

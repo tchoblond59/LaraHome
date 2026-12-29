@@ -5,6 +5,10 @@ namespace App\Mqtt;
 use App\Dashboards\DashboardRealtime;
 use App\Events\MSMessageEvent;
 use App\Message;
+use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class MySensorsReceiver
 {
@@ -34,6 +38,17 @@ final class MySensorsReceiver
 
         event(new MSMessageEvent(new MSMessage($message), $message->id));
         $this->live->reading($message->node_address, $message->sensor_address);
+
+        if (config('broadcasting.dashboard_enabled')) {
+            try {
+                Broadcast::connection('reverb')->broadcast(
+                    [new PrivateChannel('messages')], 'message.received',
+                    $message->only(['id', 'created_at', 'node_address', 'sensor_address', 'command', 'type', 'ack', 'value'])
+                );
+            } catch (Throwable $error) {
+                Log::warning('Message push failed', ['exception' => $error::class]);
+            }
+        }
 
         return true;
     }

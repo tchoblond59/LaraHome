@@ -229,6 +229,56 @@ try {
       assert.deepEqual(submitted, section === 'plugin' ? { plugin: 8 } : enabled ? { ['enable_' + section]: 1 } : {})
     }
   }
+  // Drive the real Echo client with a simulated Reverb connection.
+  data.component = 'Messages'
+  data.props = {
+    userName: 'Camille', csrf: 'test', errors: {}, reverbKey: 'example',
+    messages: { data: [], current_page: 1, per_page: 2 },
+    filters: { command: '0', type: '0', sensor: '3' }, tab_commands: [], tab_types: [],
+    source: { node_address: 1, sensor_address: 2 }, sensors: [{ id: 3, name: 'Test' }],
+    dateRange: ['2026-01-01T00:00:00Z', '2026-01-02T00:00:00Z'],
+  }
+  let socket
+  let reloads = 0
+  await page.route('**/broadcasting/auth', route => route.fulfill({ json: { auth: 'example:signed' } }))
+  await page.route('http://localhost/', route => {
+    if (!route.request().headers()['x-inertia']) return route.fallback()
+    reloads++
+    return route.fulfill({ json: data, headers: { 'X-Inertia': 'true' } })
+  })
+  await page.routeWebSocket('**/app/example**', ws => {
+    socket = ws
+    ws.onMessage(raw => {
+      const packet = JSON.parse(raw)
+      if (packet.event === 'pusher:subscribe') {
+        assert.equal(packet.data.channel, 'private-messages')
+        ws.send(JSON.stringify({ event: 'pusher_internal:subscription_succeeded', channel: packet.data.channel, data: '{}' }))
+      }
+    })
+    ws.send(JSON.stringify({ event: 'pusher:connection_established', data: JSON.stringify({ socket_id: '1.2', activity_timeout: 30 }) }))
+  })
+  await page.reload()
+  await page.getByText('En direct', { exact: true }).waitFor({ timeout: 5000 })
+  const push = (id, fields = {}) => socket.send(JSON.stringify({
+    event: 'message.received', channel: 'private-messages',
+    data: JSON.stringify({ id, node_address: 1, sensor_address: 2, command: 0, type: 0,
+      ack: 0, value: 'trame-' + id, created_at: '2026-01-01T12:00:00Z', ...fields }),
+  }))
+  push(10, { type: 1 })
+  push(11, { command: 1 })
+  push(12, { sensor_address: 3 })
+  push(13, { created_at: '2026-01-03T00:00:00Z' })
+  push(1)
+  push(1)
+  push(2)
+  push(3)
+  await page.getByText('trame-3').waitFor({ timeout: 4000 })
+  assert.deepEqual(await page.locator('tbody td:last-child').allTextContents(), ['trame-3', 'trame-2'])
+  assert.equal(reloads, 1)
+  data.props.messages.data = [{ id: 4, created_at: '2026-01-01T12:01:00Z', value: 'rattrapage' }]
+  await socket.close()
+  await page.getByText('rattrapage').waitFor({ timeout: 8000 })
+  assert.equal(reloads, 2)
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

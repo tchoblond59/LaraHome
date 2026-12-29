@@ -1,4 +1,4 @@
-# Synchroniser les tableaux avec Reverb et Echo
+# Synchroniser les tableaux et les messages avec Reverb et Echo
 
 ## Aperçu local
 
@@ -17,6 +17,7 @@ Compose active la synchronisation quand la clé est renseignée. Ouvrir le même
 
 Laravel Echo est le client JavaScript de Reverb. L’ancien serveur Node Laravel Echo Server et Socket.IO sont retirés. Echo utilise la même origine que la page. Laravel contrôle la session, le jeton CSRF et la permission `show` du tableau via `POST /broadcasting/auth`. Le serveur publie `dashboard.changed` sur `private-dashboard.{id}`. Seule la clé publique est envoyée au navigateur.
 
+- La [page Messages](domotique.md#messages-en-direct) utilise le canal privé `private-messages`, accessible aux utilisateurs authentifiés. Le récepteur diffuse chaque nouvelle trame avec `message.received`, même si aucun widget ne référence ce capteur.
 - En aperçu, une commande ou un scénario diffuse les effets simulés. L’onglet émetteur utilise la réponse HTTP.
 - Les modifications du tableau et les commandes connectées déclenchent une relecture partielle Inertia. Après un message MySensors reçu par `mqtt:listen`, seuls les tableaux contenant le capteur sont avertis. Une commande envoyée ne garantit pas la réponse de l’appareil.
 - Vue regroupe les notifications pendant 200 ms et reporte la relecture pendant l’édition. À la reconnexion, il relit les widgets et scénarios. Si Reverb est indisponible, utiliser l’actualisation manuelle.

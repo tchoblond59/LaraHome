@@ -11,7 +11,7 @@ final class DashboardBroadcastController extends Controller
     {
         abort_unless(config('broadcasting.dashboard_enabled'), 404);
         $request->validate([
-            'channel_name' => ['required', 'string', 'regex:/^private-dashboard\.[1-9][0-9]*$/D'],
+            'channel_name' => ['required', 'string', 'regex:/^private-(?:dashboard\.[1-9][0-9]*|messages)$/D'],
             'socket_id' => ['required', 'string', 'regex:/^[0-9]+\.[0-9]+$/D'],
         ]);
 

@@ -28,9 +28,12 @@ class DashboardRealtimeTest extends TestCase
         $id = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
         $url = '/broadcasting/auth';
         $request = ['channel_name' => "private-dashboard.$id", 'socket_id' => '12.345'];
+        $messages = ['channel_name' => 'private-messages'] + $request;
+        $this->postJson($url, $messages)->assertUnauthorized();
         $this->postJson($url, $request)->assertUnauthorized();
         $this->actingAs(User::factory()->create())->postJson($url, $request)->assertForbidden();
         $this->actingAs($owner)->postJson($url, $request)->assertOk()->assertJsonStructure(['auth']);
+        $this->postJson($url, $messages)->assertOk()->assertJsonStructure(['auth']);
         $this->postJson($url, ['channel_name' => 'private-other'] + $request)->assertUnprocessable();
     }
 

@@ -2,6 +2,12 @@
 
 [README](../readme.md) · [Plugins](plugins.md) · [API du dashboard](frontend.md)
 
+## Messages en direct
+
+Avec `DASHBOARD_REALTIME=true` et Reverb configuré, la première page de `/message` affiche « En direct » après connexion au canal privé `messages`. Les utilisateurs authentifiés reçoivent les trames MySensors enregistrées via `message.received`. Les filtres de capteur, de commande, de type et de dates limitent l’affichage dans le navigateur. Les 50 messages les plus récents restent visibles, du plus récent au plus ancien.
+
+À la reconnexion, la page recharge la liste pour récupérer les trames manquées. Les pages suivantes restent fixes pendant la consultation de l’historique. Si le direct est désactivé, la consultation classique reste disponible. Redémarrer le service `mqtt:listen` après mise à jour du code du récepteur.
+
 ## Réception MySensors
 
 [mqtt:listen](../app/Console/Commands/MqttListen.php) reçoit directement les trames MySensors. Configurer le courtier dans `.env` et limiter le compte MQTT à la lecture des retours et à la publication des commandes. Le transport actuel est MQTT sans TLS, à réserver à un réseau protégé. En aperçu, la commande refuse de se connecter.
@@ -19,7 +25,7 @@ php artisan mqtt:listen --probe
 php artisan mqtt:listen
 ```
 
-La sonde attend jusqu’à 120 secondes une trame valide en direct, sans écriture ni action. Le service normal enregistre chaque trame dans `messages`, émet [MSMessageEvent](../app/Events/MSMessageEvent.php) localement pour les plugins puis avertit les tableaux concernés via Reverb. L’ancienne route `POST /api/{api_id}` est supprimée. Arrêter M2L et tout autre consommateur qui alimenterait la même base. Un verrou dans le stockage partagé empêche deux récepteurs Laravel simultanés sur le même serveur.
+La sonde attend jusqu’à 120 secondes une trame valide en direct, sans écriture ni action. Le service normal enregistre chaque trame dans `messages`, émet [MSMessageEvent](../app/Events/MSMessageEvent.php) localement pour les plugins puis avertit les tableaux concernés et la page Messages via Reverb. L’ancienne route `POST /api/{api_id}` est supprimée. Arrêter M2L et tout autre consommateur qui alimenterait la même base. Un verrou dans le stockage partagé empêche deux récepteurs Laravel simultanés sur le même serveur.
 
 L’abonnement utilise QoS 0 et une session propre. Une mesure émise pendant une interruption peut être perdue. Le service systemd se relance après cinq secondes en cas de déconnexion. Une erreur de traitement est journalisée sans la valeur du capteur et sans nouvelle tentative automatique pour éviter de répéter une action. Redémarrer le service après modification du code ou du fichier `.env`.
 

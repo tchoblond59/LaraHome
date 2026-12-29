@@ -1,5 +1,5 @@
-import Echo from 'laravel-echo'
-import Pusher from 'pusher-js'
+import type Echo from 'laravel-echo'
+import { connectReverb } from './reverb'
 import { onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import type { Effect, Named } from './dashboard'
@@ -92,13 +92,7 @@ export function useDashboardRealtime(
     }
     if (!key) return
     status.value = 'Connexion…'
-    const echo = new Echo({
-      broadcaster: 'reverb', key, Pusher, withoutInterceptors: true,
-      wsHost: location.hostname, wsPort: Number(location.port || 80),
-      wssPort: Number(location.port || 443), forceTLS: location.protocol === 'https:',
-      enabledTransports: ['ws', 'wss'], disableStats: true,
-      csrfToken: csrf, auth: { headers: { Accept: 'application/json' } },
-    })
+    const echo = connectReverb(key, csrf)
     socket = echo
     let timer: ReturnType<typeof setTimeout> | undefined
     let pending = false

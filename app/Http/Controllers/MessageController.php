@@ -31,10 +31,9 @@ class MessageController extends Controller
             }
         }
         if ($request->filled('dateL')) {
-            $query->whereBetween('created_at', [
-                Carbon::parse($request->dateL)->startOfMinute(),
-                Carbon::parse($request->dateN)->endOfMinute(),
-            ]);
+            $from = Carbon::parse($request->dateL)->startOfMinute();
+            $until = Carbon::parse($request->dateN)->endOfMinute();
+            $query->whereBetween('created_at', [$from, $until]);
         }
 
         $tab_commands = [
@@ -103,6 +102,9 @@ class MessageController extends Controller
         ];
 
         return Inertia::render('Messages', [
+            'reverbKey' => config('broadcasting.dashboard_enabled') ? config('broadcasting.connections.reverb.key') : null,
+            'source' => isset($sensor) ? $sensor->only(['node_address', 'sensor_address']) : null,
+            'dateRange' => $request->filled('dateL') ? [$from->toISOString(), $until->toISOString()] : null,
             'messages' => $query->latest()->latest('id')->simplePaginate(50)->withQueryString(),
             'sensors' => Sensor::orderBy('name')->get(['id', 'name']),
             'filters' => $request->only('sensor', 'command', 'type', 'dateL', 'dateN'),
