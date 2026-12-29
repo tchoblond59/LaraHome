@@ -12,7 +12,7 @@ Avec LaraLight 2.3 ou ultérieur activé, Messages reconnaît les SET V_TEXT des
 
 Dans **Capteurs**, ajouter deux capteurs **LaraLight · Diagnostic UltiLight** sur le nœud du module (1 par défaut), avec les adresses enfant 50 (variateur 1, 0x3E) et 51 (variateur 2, 0x3F). Ajouter ensuite une carte par capteur au tableau de bord. Conserver les capteurs d’éclairage existants.
 
-Chaque carte affiche le dernier rapport reçu, le compteur et la date du dernier ERR connu. Après trois minutes sans nouveau rapport, la carte signale le silence du module. La roue dentée ouvre l’historique paginé des rapports d’erreur. Cette vue est en lecture seule.
+Chaque carte affiche le dernier rapport reçu, le compteur et la date du dernier ERR connu. Après trois minutes sans nouveau rapport, la carte signale le silence du module sur les versions antérieures à 2.3. Avec le firmware 2.3 et le plugin compatible, les enfants 50 et 51 envoient un signal V_VAR4 sans compteur toutes les cinq minutes, décalé entre les variateurs. Le seuil de silence passe à onze minutes dès réception de ce signal. Les compteurs détaillés sont transmis au démarrage et lors des changements de défaut. La roue dentée ouvre l’historique paginé des rapports d’erreur. Cette vue est en lecture seule.
 
 ### Synchronisation des réglages avec UltiLight 2.2
 

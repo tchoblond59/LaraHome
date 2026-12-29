@@ -31,7 +31,7 @@ try {
       return route.fulfill({ headers: { 'X-Inertia': 'true' }, json: { ...data, props: { sync: data.props.sync, errors: {} } } })
     }
     if (route.request().headers()['x-inertia-partial-data'] === 'sync') {
-      const sync = { ...data.props.sync, enable_delay: { desired: 1, reported: 1, status: 'synced', acknowledged: 1, attempts: 1 } }
+      const sync = { ...data.props.sync, dimmer_delay: { desired: 3, reported: null, status: 'timeout', attempts: 3, acknowledged: 1 }, enable_delay: { desired: 1, reported: 1, status: 'synced', acknowledged: 1, attempts: 1 } }
       return route.fulfill({ headers: { 'X-Inertia': 'true' }, json: { ...data, props: { sync } } })
     }
     if (path !== '/') return route.abort()
@@ -368,6 +368,7 @@ try {
       await page.locator('[name=enable_delay]').uncheck()
       await page.locator('[name=dimmer_delay]').fill('255')
       await page.locator('.reading').filter({ hasText: 'Fondu progressif' }).getByText('Synchronisé').waitFor({ timeout: 8000 })
+      assert(await page.locator('.feedback ul').getByText('Réception confirmée').isVisible())
       assert.equal(await page.locator('[name=dimmer_delay]').inputValue(), '255')
       assert(await page.getByRole('radio', { name: /Manuel/ }).isChecked())
       await page.getByRole('radio', { name: /Horaire/ }).check()
