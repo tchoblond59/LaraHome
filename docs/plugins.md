@@ -230,3 +230,7 @@ Dans [LaraLight](https://github.com/tchoblond59/LaraLight), `light` sélectionne
 `dimmer` et la page `Settings`. Le type `ultilight` sélectionne le composant `ultilight`
 et la page `Diagnostic`. L’entrée Vue du plugin enregistre les deux composants et les deux
 pages dans `definePlugin`. Les actions ne sont exposées que par le variateur.
+[UltiLightTelemetry](https://github.com/tchoblond59/LaraLight/blob/v2.4.0/src/UltiLightTelemetry.php)
+illustre la lecture de plusieurs types de trames pour une seule carte. Le décodeur
+est aussi utilisé par les descriptions des messages. Les lectures groupées de
+`sensor_states` fournissent les derniers rapports et `messages` conserve l’historique.

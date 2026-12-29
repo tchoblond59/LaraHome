@@ -189,6 +189,17 @@ try {
   await page.reload()
   await page.getByText('ERR c=2 e=49', { exact: true }).waitFor({ timeout: 5000 })
   assert(await page.getByText('Adresse I²C sans réponse').isVisible())
+  Object.assign(diagnostic, {
+    seen: new Date().toISOString(), code: 2, incidents: 1, recoveries: 2, sharedFault: true,
+    detail: 'Adresse I²C sans réponse', uptime: 3600, ackAge: 15, reset: 'Sous-tension',
+    targets: '75 / — / — / —', applied: '50 / — / — / —',
+  })
+  data.props.ackMinutes = 1438
+  await page.reload()
+  await page.getByText('Défaut simultané des deux variateurs').waitFor({ timeout: 5000 })
+  for (const label of ['Sous-tension', diagnostic.targets, diagnostic.applied, '1438 / 1 440']) {
+    assert(await page.getByText(label, { exact: true }).isVisible())
+  }
   data.component = 'tchoblond59/compteurcycle::Settings'
   data.props = { errors: {}, userName: 'Camille', csrf: 'test', widget: { id: 2, name: 'Porte', dashboard_id: 1 },
     kind: 'counter', preview: true, config: null }

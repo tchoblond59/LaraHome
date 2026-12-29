@@ -77,7 +77,7 @@ flowchart LR
 
 En mode connecté, un seul service `larahome-mqtt` reçoit les mesures. Il remplace M2L et son API HTTP. Reverb assure le temps réel avec le client Laravel Echo dans Vue. Voir le [guide MQTT](docs/domotique.md) et le [déploiement](docs/deploiement.md).
 
-LaraLight propose une carte de commande et une carte de [diagnostic UltiLight V2](docs/domotique.md#diagnostic-ultilight) avec historique des erreurs I²C.
+LaraLight propose une carte de commande et une carte de [diagnostic UltiLight V2 et V2.1](docs/domotique.md#diagnostic-ultilight) avec historique des erreurs I²C, suivi des incidents et comparaison des niveaux demandés et acquittés sur le firmware 2.1.
 
 La page Messages affiche les [descriptions des trames MySensors](docs/domotique.md#interpréter-une-trame) dans l’historique et en direct. Les valeurs brutes et les interprétations concurrentes restent consultables.
 

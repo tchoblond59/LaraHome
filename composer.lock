@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ddbde01c294ec1bd03b4d95853f489f3",
+    "content-hash": "3217078a2d5722427e6a62e0859a99e8",
     "packages": [
         {
             "name": "brick/math",
@@ -7494,16 +7494,16 @@
         },
         {
             "name": "tchoblond59/laralight",
-            "version": "v2.3.0",
+            "version": "v2.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/LaraLight.git",
-                "reference": "5adbd8fac1c114fe700946ad00420c027d7b3b17"
+                "reference": "ebc17094ffe933a6b223eef2f01d0a031c98e176"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/LaraLight/zipball/5adbd8fac1c114fe700946ad00420c027d7b3b17",
-                "reference": "5adbd8fac1c114fe700946ad00420c027d7b3b17",
+                "url": "https://api.github.com/repos/tchoblond59/LaraLight/zipball/ebc17094ffe933a6b223eef2f01d0a031c98e176",
+                "reference": "ebc17094ffe933a6b223eef2f01d0a031c98e176",
                 "shasum": ""
             },
             "require": {
@@ -7543,10 +7543,10 @@
             ],
             "description": "Auto switch on light system for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/LaraLight/tree/v2.3.0",
+                "source": "https://github.com/tchoblond59/LaraLight/tree/v2.4.0",
                 "issues": "https://github.com/tchoblond59/LaraLight/issues"
             },
-            "time": "2026-12-29T08:48:34+00:00"
+            "time": "2026-12-29T09:30:41+00:00"
         },
         {
             "name": "tchoblond59/sscompteur",

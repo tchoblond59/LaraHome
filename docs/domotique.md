@@ -8,11 +8,41 @@ La colonne Description affiche la proposition prioritaire et la colonne Valeur b
 
 ## Diagnostic UltiLight
 
-Avec LaraLight 2.3 activé, Messages reconnaît les SET V_TEXT des enfants 50 et 51 du [firmware V2](https://github.com/tchoblond59/UltiLight). La trame `OK e=49` indique 49 échecs d’écriture cumulés et aucune erreur I²C récente. La trame `ERR c=2 e=49` signale une adresse I²C sans réponse. Les messages qui ne correspondent pas au format restent du texte brut.
+Avec LaraLight 2.3 ou ultérieur activé, Messages reconnaît les SET V_TEXT des enfants 50 et 51 du [firmware V2](https://github.com/tchoblond59/UltiLight). La trame `OK e=49` indique 49 échecs d’écriture cumulés et aucune erreur I²C récente. La trame `ERR c=2 e=49` signale une adresse I²C sans réponse. Les messages qui ne correspondent pas au format restent du texte brut.
 
 Dans **Capteurs**, ajouter deux capteurs **LaraLight · Diagnostic UltiLight** sur le nœud du module (1 par défaut), avec les adresses enfant 50 (variateur 1, 0x3E) et 51 (variateur 2, 0x3F). Ajouter ensuite une carte par capteur au tableau de bord. Conserver les capteurs d’éclairage existants.
 
 Chaque carte affiche le dernier rapport reçu, le compteur et la date du dernier ERR connu. Après trois minutes sans nouveau rapport, la carte signale le silence du module. La roue dentée ouvre l’historique paginé des rapports d’erreur. Cette vue est en lecture seule.
+
+### Diagnostics complémentaires du firmware 2.1
+
+[LaraLight 2.4](https://github.com/tchoblond59/LaraLight/tree/v2.4.0) accepte la V2
+et la [V2.1](https://github.com/tchoblond59/UltiLight/tree/v2.1.0). La mise à jour
+de LaraHome ne change pas le firmware de l’Arduino. Conserver les deux capteurs,
+leurs widgets et les réglages existants. Aucune migration supplémentaire n’est requise.
+
+Le firmware V2.1 publie les SET V_VAR1, V_VAR2 et V_VAR3 après le texte historique
+sur chaque enfant. Si le courtier filtre les sujets MQTT, autoriser également les
+types 24, 25 et 26 pour les enfants 50 et 51. Le canal du dashboard se met à jour
+comme pour les autres mesures. Une trame complète enrichit automatiquement la
+carte. Un retour à V2 rétablit le diagnostic classique au rapport suivant.
+
+Les erreurs comptent les transactions en échec, y compris les sondes d’adresse.
+Un incident regroupe les échecs consécutifs jusqu’au prochain acquittement.
+Le nombre de récupérations concerne le bus partagé. La mention de défaut simultané
+indique deux erreurs actives observées à dix secondes ou moins d’intervalle.
+Elle ne permet pas de déterminer à elle seule la cause du défaut.
+
+La page de détail indique la durée de fonctionnement, la cause du dernier démarrage
+si connue, l’âge du dernier acquittement lors du rapport et les quatre consignes
+comparées aux dernières écritures acquittées. Un tiret indique une valeur inconnue.
+Après redémarrage, la première commande d’un canal est appliquée directement.
+Le niveau acquitté ne mesure pas la luminosité physique.
+
+Le décompte sur 24 h porte sur les minutes complètes avec au moins un rapport
+positif reçu. Une interruption radio ou une installation récente réduit ce chiffre.
+Le texte historique peut indiquer ERR jusqu’à une minute après la reprise alors
+que le rapport étendu signale déjà un acquittement.
 
 ## Messages en direct
 
