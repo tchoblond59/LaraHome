@@ -7,6 +7,7 @@ use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -56,6 +57,24 @@ class UserLifecycleTest extends TestCase
         $this->post("/user/delete/$id", $payload)->assertRedirect('/error/403');
         $this->post("/user/status/$id", ['active' => 0])->assertRedirect('/error/403');
         $this->assertTrue($this->admin->fresh()->hasRole('admin'));
+    }
+
+    public function test_legacy_users_table_is_repaired_without_overwriting_existing_tokens(): void
+    {
+        $migration = require database_path('migrations/2026_12_29_181000_restore_missing_users_api_token.php');
+        $migration->up();
+        $this->assertSame('token', $this->user->fresh()->api_token);
+
+        Schema::table('users', fn ($table) => $table->dropUnique(['api_token']));
+        Schema::table('users', fn ($table) => $table->dropColumn('api_token'));
+        $migration->up();
+
+        $this->assertTrue(Schema::hasColumn('users', 'api_token'));
+        $this->assertNull($this->user->fresh()->api_token);
+        foreach ([false, true] as $active) {
+            $this->post("/user/status/{$this->user->id}", ['active' => $active])->assertRedirect();
+            $this->assertSame($active, $this->user->fresh()->is_active);
+        }
     }
 
     public function test_suspend_and_restore_requires_new_login(): void
