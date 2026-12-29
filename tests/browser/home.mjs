@@ -8,7 +8,7 @@ const entry = manifest['resources/js/main.ts']
 const data = {
   component: 'Home', url: '/', version: 'test',
   props: {
-    userName: 'Camille', csrf: 'test', errors: {},
+    userName: 'Camille', accountId: 7, admin: true, csrf: 'test', errors: {},
     dashboards: ['Maison', 'Jardin'].map((name, id) => ({ id, name, widgets_count: 8, scenario_widgets_count: 1 })),
   },
 }
@@ -45,11 +45,43 @@ try {
   await page.getByText('Maison', { exact: true }).waitFor({ timeout: 5000 })
   for (const width of [1280, 360]) {
     await page.setViewportSize({ width, height: 800 })
+    const header = page.locator('header.site-header')
+    const more = header.getByRole('button', { name: 'Plus' })
+    const account = header.getByRole('button', { name: 'Camille' })
+    assert.equal(await header.getByRole('link', { name: 'Messages' }).getAttribute('href'), '/message')
+    await more.click()
+    const menu = header.locator('[popover]:popover-open')
+    assert(await menu.getByText('Commandes').isVisible())
+    assert(await menu.getByText('Utilisateurs').isVisible())
+    assert.equal(await menu.getByText('Mon compte').count(), 0)
+    const trigger = await more.boundingBox()
+    const box = await menu.boundingBox()
+    assert(box.y >= trigger.y + trigger.height && box.x >= 0 && box.x + box.width <= width)
+    await account.click()
+    assert.equal(await menu.count(), 1)
+    assert.equal(await menu.getByText('Mon compte').getAttribute('href'), '/user/edit/7')
+    assert(await menu.getByRole('button', { name: 'Déconnexion' }).isVisible())
+    await page.keyboard.press('Escape')
+    assert.equal(await menu.count(), 0)
+    await more.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    assert(await menu.getByText('Commandes').evaluate(el => el === document.activeElement))
+    await page.mouse.click(4, 4)
+    assert.equal(await menu.count(), 0)
     await page.getByText('Nouveau tableau').click()
     await page.getByLabel('Nom du tableau').fill('Cuisine')
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await page.getByText('Annuler').click()
   }
+  data.props.admin = false
+  await page.reload()
+  await page.getByRole('button', { name: 'Plus' }).click()
+  const tools = page.locator('header [popover]:popover-open')
+  assert(await tools.getByText('Spotify').isVisible())
+  assert.equal(await tools.getByText('Administration').count(), 0)
+  assert.equal(await tools.getByText('Plugins').count(), 0)
+  await page.keyboard.press('Escape')
   data.component = 'Dashboard'
   data.props = {
     ...data.props, board: { id: 1, name: 'Maison' }, preview: true,
