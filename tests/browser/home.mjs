@@ -20,6 +20,20 @@ try {
   await page.route('**/*', async route => {
     const path = new URL(route.request().url()).pathname
     if (path.startsWith('/build/assets/')) return route.fulfill({ path: 'public' + path })
+    if (path === '/LaraLight/widget/1/import') {
+      assert.equal(route.request().method(), 'POST')
+      const config = { ...data.props.config, level_min: 7, level_max: 80, dimmer_delay: 6, enable_delay: 1 }
+      return route.fulfill({ headers: { 'X-Inertia': 'true' }, json: { ...data, props: { config, errors: {} } } })
+    }
+    if (path === '/LaraLight/widget/1/sync') {
+      assert.equal(route.request().method(), 'POST')
+      assert.deepEqual(route.request().postDataJSON() ?? {}, {})
+      return route.fulfill({ headers: { 'X-Inertia': 'true' }, json: { ...data, props: { sync: data.props.sync, errors: {} } } })
+    }
+    if (route.request().headers()['x-inertia-partial-data'] === 'sync') {
+      const sync = { ...data.props.sync, enable_delay: { desired: 1, reported: 1, status: 'synced', acknowledged: 1, attempts: 1 } }
+      return route.fulfill({ headers: { 'X-Inertia': 'true' }, json: { ...data, props: { sync } } })
+    }
     if (path !== '/') return route.abort()
     await route.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html>
       <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -273,7 +287,15 @@ try {
       { widget: { id: 1, name: 'Test', dashboard_id: 1, sensor_id: 3 }, history: [], preview: true },
     ]),
     ['tchoblond59/laralight::Settings', { widget: { id: 1, name: 'Cuisine', dashboard_id: 1 }, kind: 'light', periods: [], detectors: [31],
-      sensors: [{ id: 31, name: 'PIR' }, { id: 32, name: 'Radar' }] }],
+      sync: {
+        level_min: { desired: 12, reported: 12, status: 'synced', acknowledged: 1, attempts: 1 },
+        level_max: { desired: 100, reported: 85, status: 'mismatch', acknowledged: 1, attempts: 2 },
+        dimmer_delay: { desired: 3, reported: null, status: 'timeout', attempts: 3 },
+        enable_delay: { desired: 1, reported: null, status: 'pending', attempts: 1 },
+      },
+      config: { mode: 'auto', delay: 5, level_min: 12, lux_limit: 80, enable_delay: 1 },
+      sensors: [{ id: 31, name: 'PIR' }, { id: 32, name: 'Radar' },
+        ...Array.from({ length: 5 }, (_, id) => ({ id, name: 'Capteur ' + id }))] }],
     ['Error', { code: 404 }],
   ]) {
     data.component = component
@@ -283,7 +305,59 @@ try {
     if (component === 'tchoblond59/laralight::Settings') {
       const field = page.locator('fieldset')
       assert(await field.getByLabel('PIR').isChecked())
+      await field.getByRole('searchbox').fill('rad')
       await field.getByLabel('Radar').check()
+      assert(await field.getByLabel('PIR').isHidden())
+      assert(await page.getByRole('radio', { name: /Automatique/ }).isChecked())
+      await page.locator('[name=lux_sensor]').selectOption('31')
+      await page.locator('input[type=number][name=lux_limit]').fill('')
+      await page.locator('input[type=number][name=delay]').fill('7')
+      await page.getByRole('radio', { name: /Horaire/ }).check()
+      assert(await page.locator('input[type=number][name=lux_limit]').isHidden())
+      assert(await page.locator('[name=lux_sensor]').isHidden())
+      assert(await page.locator('input[type=number][name=delay]').isVisible())
+      assert(await field.isVisible())
+      await page.getByRole('radio', { name: /Manuel/ }).check()
+      for (const selector of ['fieldset', 'input[type=number][name=delay]', 'input[type=number][name=lux_limit]', '[name=from]']) {
+        assert(await page.locator(selector).isHidden(), selector)
+      }
+      assert(await page.locator('[name=enable_delay]').isVisible())
+      for (const status of ['Synchronisé', 'Valeur différente', 'Sans confirmation', 'En attente']) {
+        assert(await page.locator('.feedback ul').getByText(status).isVisible())
+      }
+      await page.locator('[name=level_max]').fill('8')
+      assert(await page.getByRole('button', { name: 'Enregistrer l’éclairage' }).isDisabled())
+      await page.getByRole('button', { name: 'Forcer la synchronisation' }).click()
+      await page.getByText('Synchronisation relancée.').waitFor({ timeout: 3000 })
+      assert.equal(await page.locator('[name=level_max]').inputValue(), '8')
+      await page.locator('[name=level_max]').fill('100')
+      await page.locator('[name=dimmer_delay]').fill('256')
+      assert(await page.locator('[name=dimmer_delay]').evaluate(el => el.validity.rangeOverflow))
+      await page.locator('[name=enable_delay]').uncheck()
+      await page.locator('[name=dimmer_delay]').fill('255')
+      await page.locator('.reading').filter({ hasText: 'Fondu progressif' }).getByText('Synchronisé').waitFor({ timeout: 8000 })
+      assert.equal(await page.locator('[name=dimmer_delay]').inputValue(), '255')
+      assert(await page.getByRole('radio', { name: /Manuel/ }).isChecked())
+      await page.getByRole('radio', { name: /Horaire/ }).check()
+      assert(await field.evaluate(el => el.closest('form').checkValidity()))
+      const values = await field.evaluate(el => Object.fromEntries(new FormData(el.closest('form'))))
+      assert.equal(values.mode, 'time')
+      assert.equal(values.level_min, '12')
+      assert.equal(values.lux_limit, '80')
+      assert.equal(values.delay, '7')
+      assert.equal(values.lux_sensor, '31')
+      assert.equal(values.enable_delay, undefined)
+      await page.getByRole('button', { name: 'Récupérer depuis le module' }).click()
+      await page.getByText('Réglages du module appliqués dans LaraHome.').waitFor({ timeout: 3000 })
+      assert.equal(await page.locator('[name=level_min]').inputValue(), '7')
+      assert.equal(await page.locator('[name=level_max]').inputValue(), '80')
+      assert.equal(await page.locator('[name=dimmer_delay]').inputValue(), '6')
+      assert(await page.locator('[name=enable_delay]').isChecked())
+      assert(await page.getByRole('radio', { name: /Horaire/ }).isChecked())
+      assert.equal(await page.locator('input[type=number][name=delay]').inputValue(), '7')
+      await page.getByText('Créer une commande', { exact: true }).click()
+      await page.locator('select[name=type]').selectOption('SWITCH_OFF_ALL')
+      assert.equal(await page.locator('input[name=value]').count(), 0)
       assert.deepEqual(await field.evaluate(el => new FormData(el.closest('form')).getAll('detectors[]')), ['31', '32'])
     }
     assert(await page.evaluate(() => !window.jQuery && document.documentElement.scrollWidth <= innerWidth), component)

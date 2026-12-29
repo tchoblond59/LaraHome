@@ -83,6 +83,27 @@ class InertiaPagesTest extends TestCase
         $this->get('/missing-page')->assertNotFound()->assertViewHas('page', fn ($page) => $page['component'] === 'Error');
     }
 
+    public function testLightPeriodsStayOnTheWidgetAndCanBeDetached(): void
+    {
+        $owner = User::factory()->create();
+        $board = DB::table('dashboards')->insertGetId(['name' => 'Home', 'user_id' => $owner->id]);
+        $sensor = Sensor::create(['name' => 'Light', 'node_address' => 1, 'sensor_address' => 2,
+            'device_type' => \Tchoblond59\LaraLight\LaraLightPlugin::TYPE]);
+        $widget = DB::table('widgets')->insertGetId(['dashboard_id' => $board, 'sensor_id' => $sensor->id, 'name' => 'Light']);
+        $config = DB::table('ll_configs')->insertGetId(['relay_id' => $sensor->id, 'mode' => 'time']);
+        $period = DB::table('ll_periods_levels')->insertGetId(['from' => '08:00:00', 'to' => '10:00:00', 'light_level' => 60]);
+        $payload = ['widget_id' => $widget, 'relay_id' => $sensor->id, 'period' => $period];
+        $url = '/LaraLight/config/assignPeriod';
+        $this->actingAs($owner)->from('/dashboard/show/'.$board);
+        foreach ([true, true, false] as $assigned) {
+            $this->post($url, $payload + ['assigned' => $assigned])->assertRedirect('/LaraLight/widget/'.$widget);
+            $this->assertSame((int) $assigned, DB::table('ll_periods_configs')
+                ->where('configuration_id', $config)->where('ll_periods_levels_id', $period)->count());
+        }
+        $this->assertDatabaseHas('ll_periods_levels', ['id' => $period]);
+        $this->actingAs(User::factory()->create())->post($url, $payload)->assertForbidden();
+    }
+
     public function testSettingsAreScopedToTheDashboardAndUseVue(): void
     {
         $owner = User::factory()->create();

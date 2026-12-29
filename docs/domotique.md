@@ -14,6 +14,10 @@ Dans **Capteurs**, ajouter deux capteurs **LaraLight · Diagnostic UltiLight** s
 
 Chaque carte affiche le dernier rapport reçu, le compteur et la date du dernier ERR connu. Après trois minutes sans nouveau rapport, la carte signale le silence du module. La roue dentée ouvre l’historique paginé des rapports d’erreur. Cette vue est en lecture seule.
 
+### Synchronisation des réglages avec UltiLight 2.2
+
+Avec [LaraLight 2.5](https://github.com/tchoblond59/LaraLight/tree/v2.5.0), appliquer les migrations, reconstruire le frontend, redémarrer le récepteur MQTT et vérifier que le planificateur Laravel tourne chaque minute. **Forcer la synchronisation** renvoie les quatre réglages enregistrés au variateur. **Récupérer depuis le module** remplace ces réglages dans LaraHome après réception d’une réponse complète. Cette lecture nécessite le [firmware 2.2](https://github.com/tchoblond59/UltiLight/tree/v2.2.0) et les trames V_TEXT sur la sortie concernée.
+
 ### Diagnostics complémentaires du firmware 2.1
 
 [LaraLight 2.4](https://github.com/tchoblond59/LaraLight/tree/v2.4.0) accepte la V2
