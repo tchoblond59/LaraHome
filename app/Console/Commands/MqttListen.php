@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Mqtt\MySensorsReceiver;
+use App\Mqtt\PluginSubscriptions;
 use Illuminate\Console\Command;
 use PhpMqtt\Client\ConnectionSettings;
 use PhpMqtt\Client\Contracts\MqttClient;
@@ -12,9 +13,9 @@ final class MqttListen extends Command
 {
     protected $signature = 'mqtt:listen {--probe : Wait for a live frame without writing or dispatching events}';
 
-    protected $description = 'Receive MySensors readings from MQTT';
+    protected $description = 'Receive MySensors and plugin messages from MQTT';
 
-    public function handle(MqttClient $mqtt, MySensorsReceiver $receiver): int
+    public function handle(MqttClient $mqtt, MySensorsReceiver $receiver, PluginSubscriptions $subscriptions): int
     {
         $prefix = config('mqtt.incoming');
         if (config('plugins.preview') || ! is_string($prefix) || ! preg_match('~^[^+#/\x00]+(?:/[^+#/\x00]+)*$~D', $prefix)
@@ -65,6 +66,9 @@ final class MqttListen extends Command
                         $client->interrupt();
                     }
                 });
+            }
+            if (!$probe) {
+                $subscriptions->subscribe($mqtt);
             }
             $mqtt->loop();
             $mqtt->disconnect();

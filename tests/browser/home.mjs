@@ -191,13 +191,20 @@ try {
       'tchoblond59/' + name + '::Settings',
       { widget: { id: 1, name: 'Test', dashboard_id: 1, sensor_id: 3 }, history: [], preview: true },
     ]),
-    ['tchoblond59/laralight::Settings', { widget: { id: 1, name: 'Cuisine', dashboard_id: 1 }, kind: 'light', periods: [] }],
+    ['tchoblond59/laralight::Settings', { widget: { id: 1, name: 'Cuisine', dashboard_id: 1 }, kind: 'light', periods: [], detectors: [31],
+      sensors: [{ id: 31, name: 'PIR' }, { id: 32, name: 'Radar' }] }],
     ['Error', { code: 404 }],
   ]) {
     data.component = component
     data.props = { errors: {}, userName: 'Camille', csrf: 'test', ...props }
     await page.reload()
     await page.locator('main h1').waitFor({ timeout: 4000 })
+    if (component === 'tchoblond59/laralight::Settings') {
+      const field = page.locator('fieldset')
+      assert(await field.getByLabel('PIR').isChecked())
+      await field.getByLabel('Radar').check()
+      assert.deepEqual(await field.evaluate(el => new FormData(el.closest('form')).getAll('detectors[]')), ['31', '32'])
+    }
     assert(await page.evaluate(() => !window.jQuery && document.documentElement.scrollWidth <= innerWidth), component)
   }
   page.setDefaultTimeout(4000)

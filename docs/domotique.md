@@ -72,3 +72,9 @@ La clé primaire associe `node_address`, `sensor_address`, `command` et `type`. 
 Les widgets température, relais et mouvement chargent leurs états en une seule requête. Les plugins lisent aussi les états courants pour les alertes, la batterie et les mesures annexes des volets. La dernière détection positive est historique car le capteur peut avoir signalé la fin du mouvement depuis. Les totaux et états calculés par les plugins conservent leurs tables métier.
 
 La [migration initiale](../database/migrations/2026_12_28_133355_create_sensor_states_table.php) et la [migration des batteries](../database/migrations/2026_12_28_134248_add_command_to_sensor_states_table.php) installent les déclencheurs avant de reprendre les valeurs sans rejouer les événements. Une correction par `UPDATE`, une suppression ou une purge manuelle des messages ne recalcule pas les états. Pour restaurer une sauvegarde, conserver ensemble les deux tables et les deux déclencheurs. Annuler la migration des batteries conserve les états SET et tout l’historique.
+
+## Présence et éclairage multiprotocole
+
+LaraLight 2.1 combine des impulsions MySensors et des événements émis par d’autres plugins. Dans les réglages Vue du variateur, sélectionner les détecteurs et éventuellement la source de luminosité. Le délai en minutes part du dernier mouvement ou du départ du dernier détecteur de présence actif. Le mode manuel reste prioritaire. La commande physique du variateur utilise toujours MySensors.
+
+Voir les [abonnements MQTT](plugins.md#abonnements-mqtt) et les [réglages LaraLight](https://github.com/tchoblond59/LaraLight/tree/v2.1.0). Avant toute utilisation, migrer la base et redémarrer le récepteur. Les topics et les valeurs d’un nouvel appareil doivent être confirmés sur son firmware avant création du décodeur. Une indication qualitative de luminosité ne constitue pas une mesure en lux.

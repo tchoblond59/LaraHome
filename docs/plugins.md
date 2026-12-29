@@ -1,6 +1,6 @@
 # Créer et exploiter un plugin LaraHome
 
-LaraHome installe les paquets PHP depuis les dépôts GitHub déclarés dans `composer.json`. Le verrou fixe chaque révision. Les sept plugins utilisent [larahome/contracts 0.3](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.3.0) et Laravel 13. Chaque paquet fournit ses composants Vue et ses pages Inertia. Le cœur fournit le SDK, le cadre des cartes et les services partagés.
+LaraHome installe les paquets PHP depuis les dépôts GitHub déclarés dans `composer.json`. Le verrou fixe chaque révision. Les sept plugins utilisent [larahome/contracts 0.3.1](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.3.1) et Laravel 13. Chaque paquet fournit ses composants Vue et ses pages Inertia. Le cœur fournit le SDK, le cadre des cartes et les services partagés.
 
 ## Installation et mise à jour
 
@@ -125,3 +125,44 @@ L’hôte assure le transport HTTP, la protection CSRF et la connexion Echo. Apr
 Pour tester un dépôt voisin sans publier de tag, travailler dans une copie de développement de LaraHome. Après `composer install`, copier les répertoires `src`, `resources` et le manifeste de ce dépôt dans son répertoire sous `vendor`, comme dans sa CI. Relancer `composer dump-autoload` et `npm run build`. Conserver les changements dans le dépôt du plugin. Une réinstallation Composer rétablit les fichiers de la version verrouillée.
 
 Après ajout, retrait ou mise à jour de paquet, redémarrer Vite ou reconstruire les assets. L’activation d’un plugin déjà compilé ne nécessite aucune compilation. Une carte sans composant connu indique « Widget indisponible ». Vérifier le nom Composer, la clé PHP, le registre et les fichiers avec `node tools/check-plugin-build.mjs`, puis tester les actions et les réglages avec `npm run test:browser`.
+
+## Abonnements MQTT
+
+À partir de `larahome/contracts 0.3.1`, un plugin peut déclarer des abonnements au courtier de LaraHome avec `LaraHome\Contracts\Plugins\ProvidesMqttSubscriptions`. Le récepteur partagé résout chaque classe via le conteneur Laravel. Il accepte aussi les plugins MQTT sans widget. Exemple fictif pour un capteur qui envoie uniquement les textes `occupied` et `empty` sur un topic fixe.
+
+```php
+public function mqttSubscriptions(): array
+{
+    return ['example/office/occupancy' => OfficePresence::class];
+}
+```
+
+```php
+use LaraHome\Contracts\Events\PresenceChanged;
+use LaraHome\Contracts\Mqtt\MessageHandler;
+
+final class OfficePresence implements MessageHandler
+{
+    public function handle(string $topic, string $payload): void
+    {
+        $id = (int) config('example.office_sensor_id');
+        if ($id < 1 || !in_array($payload, ['occupied', 'empty'], true)) {
+            return;
+        }
+
+        event(new PresenceChanged($id, $payload === 'occupied'));
+    }
+}
+```
+
+L’identifiant vient du mapping local du plugin. Ne jamais le déduire d’un champ non vérifié du message. Adapter le filtre, l’authentification du producteur et le décodage au matériel observé. Cet exemple ne décrit aucun fabricant.
+
+### Cycle de vie
+
+1. Installer et activer le plugin, limiter les ACL du courtier aux topics nécessaires et redémarrer `php artisan mqtt:listen` via le gestionnaire de services.
+2. Chaque filtre exact partagé est enregistré une seule fois en QoS 0. Le premier niveau doit être explicite. Les jokers `+` par niveau et `#` terminal sont acceptés hors des préfixes réservés MySensors. Éviter les filtres qui se recouvrent.
+3. Les paquets retenus à l’abonnement et les charges utiles de plus de 65 536 octets sont ignorés. Une erreur de décodage dans un plugin laisse les autres consommateurs fonctionner. Un handler doit rester rapide car la boucle est synchrone.
+4. Le récepteur vérifie l’activation lors de l’abonnement et avant chaque livraison. Après ajout, activation ou modification des filtres, redémarrer le service. La désactivation bloque la livraison dès le message suivant. L’aperçu interdit toute connexion et `--probe` ne teste que MySensors.
+5. Les messages externes ne créent pas de fausses trames dans `messages` ou `sensor_states`. Le plugin peut émettre `MotionDetected`, `PresenceChanged` ou `IlluminanceChanged` avec un identifiant de capteur enregistré. Il reste responsable de sa propre persistance et de sa resynchronisation après coupure.
+
+Pour tester une intégration, utiliser un courtier isolé, un client de commande simulé et des données fictives. Les messages conservés ne remplacent pas une interrogation de l’état courant. Une absence perdue peut maintenir un éclairage allumé. Vérifier en particulier le comportement après reconnexion.
