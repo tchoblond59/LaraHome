@@ -2,20 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\UserAccounts;
 use App\User;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
+
 class UserController extends Controller
 {
-    public function __construct()
+    public function __construct(private UserAccounts $accounts)
     {
         $this->middleware('auth');
     }
 
     public function index()
     {
-        $users = User::with('roles:id,name')->get(['id', 'name', 'email']);
+        $users = $this->accounts->listing()->get();
         return Inertia::render('Management', ['section' => 'user', 'action' => 'index', 'users' => $users]);
     }
 
@@ -28,7 +31,7 @@ class UserController extends Controller
     {
         $this->validate($request,[
             'name' => 'required',
-            'email' => 'required|unique:users,email',
+            'email' => 'required|email|unique:users,email',
             'password' => 'required'
         ]);
         $user = new User();
@@ -51,12 +54,12 @@ class UserController extends Controller
 
     public function update($id, Request $request)
     {
-        $this->validate($request,[
-            'name' => 'required',
-            'email' => 'required'
-        ]);
         $user = User::findOrFail($id);
         $this->authorize('edit', $user);
+        $request->validate([
+            'name' => 'required|string',
+            'email' => ['required', 'email', Rule::unique('users')->ignore($user)],
+        ]);
         $user->name = $request->name;
         $user->email = $request->email;
         if($request->has('password') && !empty($request->password))
@@ -65,10 +68,25 @@ class UserController extends Controller
         return redirect()->back();
     }
 
-    public function delete($id, Request $request)
+    public function status(int $id, Request $request)
     {
-        $user = User::findOrFail($id);
-        return redirect()->back();
+        $request->validate(['active' => 'required|boolean']);
+        $active = $request->boolean('active');
+        $this->accounts->status($id, $active);
+
+        return back()->with('status', ($active ? 'Compte réactivé.' : 'Compte désactivé.').' '.session('realtime_warning'));
+    }
+
+    public function delete(int $id, Request $request)
+    {
+        $data = $request->validate([
+            'confirmation' => 'required|string',
+            'counts' => 'required|array:dashboards,widgets,scenario_widgets,alerts|required_array_keys:dashboards,widgets,scenario_widgets,alerts',
+            'counts.*' => 'required|integer|min:0',
+        ]);
+        $this->accounts->delete($id, $data['confirmation'], $data['counts']);
+
+        return back()->with('status', 'Compte supprimé définitivement. '.session('realtime_warning'));
     }
 
     public function addRole($id, Request $request)
@@ -84,10 +102,8 @@ class UserController extends Controller
     public function deleteRole($id, Request $request)
     {
         $this->authorize('deleteRole', User::class);
-        $this->validate($request, ['role_id' => 'required|exists:roles,id']);
-        $user = User::findOrFail($id);
-        $role = Role::find($request->role_id);
-        $user->removeRole($role->name);
+        $this->validate($request, ['role_id' => 'required|integer|exists:roles,id']);
+        $this->accounts->removeRole($id, $request->integer('role_id'));
         return redirect()->back();
     }
 }

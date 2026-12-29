@@ -108,6 +108,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/user/create', 'UserController@create');
     Route::post('/user/create', 'UserController@store');
 
+    Route::post('/user/status/{id}', 'UserController@status');
     Route::post('/user/delete/{id}', 'UserController@delete');
     Route::post('/user/addRole/{id}', 'UserController@addRole');
     Route::post('/user/deleteRole/{id}', 'UserController@deleteRole');

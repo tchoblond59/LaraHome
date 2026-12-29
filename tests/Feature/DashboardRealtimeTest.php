@@ -32,8 +32,10 @@ class DashboardRealtimeTest extends TestCase
         $this->postJson($url, $messages)->assertUnauthorized();
         $this->postJson($url, $request)->assertUnauthorized();
         $this->actingAs(User::factory()->create())->postJson($url, $request)->assertForbidden();
-        $this->actingAs($owner)->postJson($url, $request)->assertOk()->assertJsonStructure(['auth']);
-        $this->postJson($url, $messages)->assertOk()->assertJsonStructure(['auth']);
+        $this->actingAs($owner)->postJson($url, $request)->assertOk()->assertJsonStructure(['auth'])
+            ->assertJsonPath('channel_data', json_encode(['user_id' => (string) $owner->id]));
+        $this->postJson($url, $messages)->assertOk()->assertJsonStructure(['auth'])
+            ->assertJsonPath('channel_data', json_encode(['user_id' => (string) $owner->id]));
         $this->postJson($url, ['channel_name' => 'private-other'] + $request)->assertUnprocessable();
     }
 

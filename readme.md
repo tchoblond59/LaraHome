@@ -42,6 +42,7 @@ Pour arrêter l’aperçu tout en gardant les données, lancer `docker compose -
 - **Volets.** Ouvrir, fermer, arrêter ou définir un pourcentage de fermeture.
 - **Mesures.** Consulter les températures, les informations de présence, la consommation mensuelle et les compteurs de cycles.
 - **Administration.** Le menu Plus ouvre les commandes, les messages MySensors, Spotify et le profil. Les administrateurs gèrent aussi les comptes, les rôles, les permissions et les plugins.
+- **Comptes utilisateurs.** Un interrupteur permet de suspendre et rétablir les accès. La suppression définitive demande de confirmer l’adresse et affiche les données concernées. Voir le [guide des comptes](docs/comptes.md).
 - **Automatisation.** Associer des commandes à des scénarios. Le planificateur Laravel peut exécuter les commandes et scénarios disposant d’une expression cron.
 
 ### Ce que fait l’aperçu local

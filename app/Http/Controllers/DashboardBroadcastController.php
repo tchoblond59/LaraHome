@@ -15,6 +15,13 @@ final class DashboardBroadcastController extends Controller
             'socket_id' => ['required', 'string', 'regex:/^[0-9]+\.[0-9]+$/D'],
         ]);
 
-        return Broadcast::connection('reverb')->auth($request);
+        $broadcast = Broadcast::connection('reverb');
+        $broadcast->auth($request); // Enforce the channel policy before signing the subscriber identity.
+
+        return response($broadcast->getPusher()->authorizeChannel(
+            $request->channel_name,
+            $request->socket_id,
+            json_encode(['user_id' => (string) $request->user()->getKey()], JSON_THROW_ON_ERROR),
+        ))->header('Content-Type', 'application/json');
     }
 }

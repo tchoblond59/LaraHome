@@ -310,6 +310,40 @@ try {
       assert.deepEqual(submitted, section === 'plugin' ? { plugin: 8 } : enabled ? { ['enable_' + section]: 1 } : {})
     }
   }
+  data.component = 'Management'
+  const counts = { dashboards: 2, widgets: 3, scenario_widgets: 1, alerts: 0 }
+  const account = { id: 2, name: 'Lou', email: 'lou@example.org', is_active: true, ...counts }
+  data.props = { errors: {}, userName: 'Camille', accountId: 1, admin: true, section: 'user', action: 'index',
+    users: [{ id: 1, name: 'Camille', is_active: true }, account] }
+  await page.reload()
+  const toggleAccount = page.getByRole('switch')
+  await toggleAccount.waitFor()
+  assert.equal(await toggleAccount.count(), 1)
+  await page.route('**/user/status/2', async route => {
+    assert.deepEqual(route.request().postDataJSON(), { active: 0 })
+    account.is_active = false
+    await route.fulfill({ json: data, headers: { 'X-Inertia': 'true' } })
+  })
+  await toggleAccount.click()
+  await page.getByText('Désactivé', { exact: true }).waitFor()
+  const removeAccount = page.getByRole('button', { name: 'Supprimer définitivement' })
+  await removeAccount.click()
+  const modal = page.getByRole('dialog')
+  assert.match(await modal.innerText(), /Widgets de capteurs · 3/)
+  await page.keyboard.press('Escape')
+  await removeAccount.click()
+  const confirmAccount = modal.getByRole('button', { name: 'Supprimer définitivement' })
+  await modal.getByRole('textbox').fill('incorrect')
+  assert.ok(await confirmAccount.isDisabled())
+  await modal.getByRole('textbox').fill(account.email)
+  await page.route('**/user/delete/2', async route => {
+    assert.deepEqual(route.request().postDataJSON(), { confirmation: account.email, counts })
+    data.props.users.pop()
+    await route.fulfill({ json: data, headers: { 'X-Inertia': 'true' } })
+  })
+  await confirmAccount.click()
+  await modal.waitFor({ state: 'hidden' })
+  assert.equal(await toggleAccount.count(), 0)
   // Drive the real Echo client with a simulated Reverb connection.
   data.component = 'Messages'
   data.props = {

@@ -8,7 +8,10 @@ use App\Policies\UserPolicy;
 use App\Sensor;
 use App\Policies\DashboardPolicy;
 use App\Policies\SensorPolicy;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 
 class AuthServiceProvider extends ServiceProvider
@@ -35,6 +38,15 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        //
+        Auth::provider('active-users', fn ($app, $config) =>
+            (new EloquentUserProvider($app['hash'], $config['model']))
+                ->withQuery(fn ($query) => $query->where('is_active', true))
+        );
+
+        Event::listen(Login::class, function (Login $event) {
+            if ($event->guard === 'web' && request()->hasSession()) {
+                request()->session()->put('account_version', (int) $event->user->session_version);
+            }
+        });
     }
 }

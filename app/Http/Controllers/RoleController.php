@@ -37,6 +37,7 @@ class RoleController extends Controller
     public function delete($id)
     {
         $role =  Role::findOrFail($id);
+        abort_if($role->name === 'admin', 403);
         $role->delete();
         return redirect()->back();
     }
@@ -54,6 +55,7 @@ class RoleController extends Controller
     {
         $this->validate($request, ['name' => 'required']);
         $role = Role::findOrFail($id);
+        abort_if($role->name === 'admin' && $request->name !== 'admin', 403);
         $role->name = $request->name;
         $role->update();
         return redirect('/role');
