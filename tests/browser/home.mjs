@@ -271,9 +271,18 @@ try {
   push(1)
   push(1)
   push(2)
-  push(3)
+  push(3, { description: { sensor: 'Salon', severity: 2, ambiguous: true, matches: [
+    { id: 'test/a', plugin: 'Module A', title: 'Éclairage allumé', icon: 'lightbulb', priority: 300, severity: 0 },
+    { id: 'test/b', plugin: 'Module B', title: 'Défaut signalé', icon: 'info', priority: 300, severity: 2 },
+  ] } })
   await page.getByText('trame-3').waitFor({ timeout: 4000 })
   assert.deepEqual(await page.locator('tbody td:last-child').allTextContents(), ['trame-3', 'trame-2'])
+  const frame = page.locator('tbody tr').first()
+  assert(await frame.getByText('Erreur', { exact: true }).isVisible())
+  assert(await frame.getByText('Éclairage allumé', { exact: true }).isVisible())
+  await frame.locator('summary').click()
+  assert(await frame.getByText('Plusieurs interprétations ont la même priorité.').isVisible())
+  assert(await frame.getByText(/Défaut signalé/).isVisible())
   assert.equal(reloads, 1)
   data.props.messages.data = [{ id: 4, created_at: '2026-01-01T12:01:00Z', value: 'rattrapage' }]
   await socket.close()

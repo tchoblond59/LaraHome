@@ -13,7 +13,7 @@ Une installation existante réutilise ses configurations, son historique d’err
 
 ## Intégration dans LaraHome
 
-Le paquet `tchoblond59/compteurcycle` utilise `larahome/contracts ^0.3`. Le type `tchoblond59/compteurcycle:counter` fournit le composant `cycles`. La migration du cœur convertit les anciens identifiants. Le paquet conserve les tables existantes lors du retour arrière.
+Le paquet `tchoblond59/compteurcycle` utilise `larahome/contracts ^0.4`. Le type `tchoblond59/compteurcycle:counter` fournit le composant `cycles`. La migration du cœur convertit les anciens identifiants. Le paquet conserve les tables existantes lors du retour arrière.
 
 | Direction | Types MySensors | Effet |
 | --- | --- | --- |

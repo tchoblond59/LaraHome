@@ -5,6 +5,7 @@ namespace App\Mqtt;
 use App\Dashboards\DashboardRealtime;
 use App\Events\MSMessageEvent;
 use App\Message;
+use App\Messages\MessageDescriptionResolver;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Log;
@@ -12,7 +13,10 @@ use Throwable;
 
 final class MySensorsReceiver
 {
-    public function __construct(private readonly DashboardRealtime $live) {}
+    public function __construct(
+        private readonly DashboardRealtime $live,
+        private readonly MessageDescriptionResolver $descriptions,
+    ) {}
 
     public function receive(string $topic, string $payload, bool $retained, bool $probe = false): bool
     {
@@ -41,9 +45,10 @@ final class MySensorsReceiver
 
         if (config('broadcasting.dashboard_enabled')) {
             try {
+                $this->descriptions->describe([$message]);
                 Broadcast::connection('reverb')->broadcast(
                     [new PrivateChannel('messages')], 'message.received',
-                    $message->only(['id', 'created_at', 'node_address', 'sensor_address', 'command', 'type', 'ack', 'value'])
+                    $message->only(['id', 'created_at', 'node_address', 'sensor_address', 'command', 'type', 'ack', 'value', 'description'])
                 );
             } catch (Throwable $error) {
                 Log::warning('Message push failed', ['exception' => $error::class]);

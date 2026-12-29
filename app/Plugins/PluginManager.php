@@ -4,6 +4,7 @@ namespace App\Plugins;
 
 use LaraHome\Contracts\Plugins\PluginInterface;
 use LaraHome\Contracts\Plugins\ProvidesMqttSubscriptions;
+use LaraHome\Contracts\Plugins\ProvidesMessageDescriptions;
 use App\Plugin;
 use Composer\InstalledVersions;
 use LogicException;
@@ -56,7 +57,7 @@ final class PluginManager
     {
         $count = 0;
         foreach ($this->plugins as $package => $plugin) {
-            if (! InstalledVersions::isInstalled($package) || (! $plugin->devices() && ! ($plugin instanceof ProvidesMqttSubscriptions))) {
+            if (! InstalledVersions::isInstalled($package) || (! $plugin->devices() && ! ($plugin instanceof ProvidesMqttSubscriptions) && ! ($plugin instanceof ProvidesMessageDescriptions))) {
                 continue;
             }
 

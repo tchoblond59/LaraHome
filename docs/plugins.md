@@ -1,6 +1,6 @@
 # Créer et exploiter un plugin LaraHome
 
-LaraHome installe les paquets PHP depuis les dépôts GitHub déclarés dans `composer.json`. Le verrou fixe chaque révision. Les sept plugins utilisent [larahome/contracts 0.3.1](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.3.1) et Laravel 13. Chaque paquet fournit ses composants Vue et ses pages Inertia. Le cœur fournit le SDK, le cadre des cartes et les services partagés.
+LaraHome installe les paquets PHP depuis les dépôts GitHub déclarés dans `composer.json`. Le verrou fixe chaque révision. Les sept plugins utilisent [larahome/contracts 0.4.0](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.4.0) et Laravel 13. Chaque paquet fournit ses composants Vue et ses pages Inertia. Le cœur fournit le SDK, le cadre des cartes et les services partagés.
 
 ## Installation et mise à jour
 
@@ -39,7 +39,7 @@ Pour revenir à l’ancienne release, arrêter les écritures et sauvegarder l�
 
 ## Développer un paquet
 
-Prendre [SSRelay](https://github.com/tchoblond59/SSRelay/tree/v2.0.0/src) comme exemple. Déclarer le nom Composer, un autoload PSR-4, les dépendances et le service provider dans `extra.laravel.providers`. Dans le provider, enregistrer le plugin avec le tag partagé.
+Prendre [SSRelay](https://github.com/tchoblond59/SSRelay/tree/v2.1.0/src) comme exemple. Déclarer le nom Composer, un autoload PSR-4, les dépendances et le service provider dans `extra.laravel.providers`. Dans le provider, enregistrer le plugin avec le tag partagé.
 
 ```php
 public function register(): void
@@ -166,3 +166,55 @@ L’identifiant vient du mapping local du plugin. Ne jamais le déduire d’un c
 5. Les messages externes ne créent pas de fausses trames dans `messages` ou `sensor_states`. Le plugin peut émettre `MotionDetected`, `PresenceChanged` ou `IlluminanceChanged` avec un identifiant de capteur enregistré. Il reste responsable de sa propre persistance et de sa resynchronisation après coupure.
 
 Pour tester une intégration, utiliser un courtier isolé, un client de commande simulé et des données fictives. Les messages conservés ne remplacent pas une interrogation de l’état courant. Une absence perdue peut maintenir un éclairage allumé. Vérifier en particulier le comportement après reconnexion.
+
+## Décrire une trame MySensors
+
+Depuis `larahome/contracts 0.4`, le plugin peut implémenter
+`LaraHome\Contracts\Plugins\ProvidesMessageDescriptions`. LaraHome appelle les plugins actifs
+pour la page d’historique demandée et pour les nouvelles trames du canal privé `messages`.
+La méthode est indépendante de `ProvidesMessageHandlers`. Elle ne doit ni envoyer de commande,
+ni écrire en base, ni interroger un service. Retourner `null` pour une trame non reconnue.
+
+Exemple de méthode pour un relais, avec `MessageFrame`, `MessageDescription` et
+`MessageMatch` importés depuis `LaraHome\Contracts\Messages` et `self::TYPE` égal à l’identifiant
+complet du périphérique.
+
+```php
+public function describeMessage(MessageFrame $frame): ?MessageDescription
+{
+    if ($frame->command !== 1 || $frame->type !== 2 || $frame->deviceType !== self::TYPE) {
+        return null;
+    }
+
+    return match ($frame->value) {
+        '1' => new MessageDescription('Relais activé', MessageMatch::AssociatedSensor, 'power'),
+        '0' => new MessageDescription('Relais désactivé', MessageMatch::AssociatedSensor, 'power'),
+        default => null,
+    };
+}
+```
+
+Le contexte contient `node`, `child`, `command`, `type`, `ack`, la chaîne brute `value`,
+et, quand le capteur est connu, `sensorName` et `deviceType`. Les associations et plugins actifs
+sont chargés par lot. Les descriptions sont recalculées à la lecture avec la configuration actuelle.
+
+| MessageMatch | Priorité | Usage |
+| --- | ---: | --- |
+| AssociatedSensor | 400 | Capteur du plugin, vérifié par le cœur |
+| Signature | 300 | Format distinctif documenté par le fabricant |
+| DeviceType | 200 | Périphérique compatible |
+| Generic | 100 | Type de donnée standard |
+| Native | 0 | Interprétation intégrée à LaraHome, réservée au cœur |
+
+Le résolveur privilégie la priorité la plus élevée, puis le plugin affecté au capteur.
+Si l’égalité persiste, il trie par identifiant Composer et signale l’ambiguïté. Toutes les réponses
+valides sont conservées. Une exception est journalisée sans interrompre les autres décodeurs.
+La sévérité maximale (`Severity::Info`, `Warning`, `Error`) reste visible indépendamment du classement.
+Le titre est du texte brut, limité à 512 octets. L’interface reconnaît les icônes `activity`, `blinds`,
+`info`, `lightbulb`, `power`, `repeat`, `thermometer` et `zap`. Les autres utilisent `info`.
+
+Les sept plugins reconnaissent les trames SET. LaraLight et SSRollerShutter distinguent le niveau
+lumineux de la position du volet grâce au capteur associé. SSRelay décode les états binaires,
+SSMotionSensor les transitions de mouvement, SSCompteur l’énergie selon `SSCOMPTEUR_TYPE`,
+CompteurCycle les états de porte, les erreurs et les cycles. SSTemp propose aussi une interprétation
+générique des températures et de l’humidité.

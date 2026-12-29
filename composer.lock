@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "91bb6fd5f3b8903a7df23f066a251c7b",
+    "content-hash": "2e18793e171e2c99bc65c32cce6b23b5",
     "packages": [
         {
             "name": "brick/math",
@@ -1364,16 +1364,16 @@
         },
         {
             "name": "larahome/contracts",
-            "version": "v0.3.1",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/LaraHome-Contracts.git",
-                "reference": "44fbb669982edf20db5c15376f27aa1d92213b7a"
+                "reference": "55f018c413ee2a8804ef2fdcfdb4fc6a1d35f2e9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/LaraHome-Contracts/zipball/44fbb669982edf20db5c15376f27aa1d92213b7a",
-                "reference": "44fbb669982edf20db5c15376f27aa1d92213b7a",
+                "url": "https://api.github.com/repos/tchoblond59/LaraHome-Contracts/zipball/55f018c413ee2a8804ef2fdcfdb4fc6a1d35f2e9",
+                "reference": "55f018c413ee2a8804ef2fdcfdb4fc6a1d35f2e9",
                 "shasum": ""
             },
             "require": {
@@ -1395,10 +1395,10 @@
             },
             "description": "Framework-independent plugin and device contracts for LaraHome.",
             "support": {
-                "source": "https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.3.1",
+                "source": "https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.4.0",
                 "issues": "https://github.com/tchoblond59/LaraHome-Contracts/issues"
             },
-            "time": "2026-12-29T07:41:05+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "laravel/framework",
@@ -7447,20 +7447,20 @@
         },
         {
             "name": "tchoblond59/compteurcycle",
-            "version": "v2.0.0",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/LaraHome-CompteurCycle.git",
-                "reference": "02f08066be68532910f69f86276f9eb1f132e13b"
+                "reference": "da80a3b7f81954bcf1982b7db44f5d8b13c72cd8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/LaraHome-CompteurCycle/zipball/02f08066be68532910f69f86276f9eb1f132e13b",
-                "reference": "02f08066be68532910f69f86276f9eb1f132e13b",
+                "url": "https://api.github.com/repos/tchoblond59/LaraHome-CompteurCycle/zipball/da80a3b7f81954bcf1982b7db44f5d8b13c72cd8",
+                "reference": "da80a3b7f81954bcf1982b7db44f5d8b13c72cd8",
                 "shasum": ""
             },
             "require": {
-                "larahome/contracts": "^0.3",
+                "larahome/contracts": "^0.4",
                 "laravel/framework": "^13.0",
                 "php": "^8.4"
             },
@@ -7487,27 +7487,27 @@
             },
             "description": "Native cycle counter and door controller for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/LaraHome-CompteurCycle/tree/v2.0.0",
+                "source": "https://github.com/tchoblond59/LaraHome-CompteurCycle/tree/v2.1.0",
                 "issues": "https://github.com/tchoblond59/LaraHome-CompteurCycle/issues"
             },
-            "time": "2026-12-28T14:41:09+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "tchoblond59/laralight",
-            "version": "v2.1.0",
+            "version": "v2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/LaraLight.git",
-                "reference": "f210fd732b4d55d33dca1d3930d329852468f718"
+                "reference": "951d23975d538141d118dfd97491c86c5621418d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/LaraLight/zipball/f210fd732b4d55d33dca1d3930d329852468f718",
-                "reference": "f210fd732b4d55d33dca1d3930d329852468f718",
+                "url": "https://api.github.com/repos/tchoblond59/LaraLight/zipball/951d23975d538141d118dfd97491c86c5621418d",
+                "reference": "951d23975d538141d118dfd97491c86c5621418d",
                 "shasum": ""
             },
             "require": {
-                "larahome/contracts": "^0.3.1",
+                "larahome/contracts": "^0.4",
                 "laravel/framework": "^13.0",
                 "php": "^8.4"
             },
@@ -7543,27 +7543,27 @@
             ],
             "description": "Auto switch on light system for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/LaraLight/tree/v2.1.0",
+                "source": "https://github.com/tchoblond59/LaraLight/tree/v2.2.0",
                 "issues": "https://github.com/tchoblond59/LaraLight/issues"
             },
-            "time": "2026-12-29T07:41:05+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "tchoblond59/sscompteur",
-            "version": "v2.0.0",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/SSCompteur.git",
-                "reference": "526b5d042c0e35e43537abcca5278d34f7c58a22"
+                "reference": "efef5a3252cf6902b78fc992b7808f31b6882acf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSCompteur/zipball/526b5d042c0e35e43537abcca5278d34f7c58a22",
-                "reference": "526b5d042c0e35e43537abcca5278d34f7c58a22",
+                "url": "https://api.github.com/repos/tchoblond59/SSCompteur/zipball/efef5a3252cf6902b78fc992b7808f31b6882acf",
+                "reference": "efef5a3252cf6902b78fc992b7808f31b6882acf",
                 "shasum": ""
             },
             "require": {
-                "larahome/contracts": "^0.3",
+                "larahome/contracts": "^0.4",
                 "laravel/framework": "^13.0",
                 "php": "^8.4"
             },
@@ -7596,27 +7596,27 @@
             ],
             "description": "Power counter plugin for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/SSCompteur/tree/v2.0.0",
+                "source": "https://github.com/tchoblond59/SSCompteur/tree/v2.1.0",
                 "issues": "https://github.com/tchoblond59/SSCompteur/issues"
             },
-            "time": "2026-12-28T14:41:09+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "tchoblond59/ssmotionsensor",
-            "version": "v2.0.0",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/SSMotionSensor.git",
-                "reference": "9b50f0327d3620cb2a3a2c395ce3bf393188e7d6"
+                "reference": "48ef10d59fd9bb8799d296f8abf763b41427c134"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSMotionSensor/zipball/9b50f0327d3620cb2a3a2c395ce3bf393188e7d6",
-                "reference": "9b50f0327d3620cb2a3a2c395ce3bf393188e7d6",
+                "url": "https://api.github.com/repos/tchoblond59/SSMotionSensor/zipball/48ef10d59fd9bb8799d296f8abf763b41427c134",
+                "reference": "48ef10d59fd9bb8799d296f8abf763b41427c134",
                 "shasum": ""
             },
             "require": {
-                "larahome/contracts": "^0.3",
+                "larahome/contracts": "^0.4",
                 "laravel/framework": "^13.0",
                 "php": "^8.4"
             },
@@ -7649,27 +7649,27 @@
             ],
             "description": "Motion Sensor Widget for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/SSMotionSensor/tree/v2.0.0",
+                "source": "https://github.com/tchoblond59/SSMotionSensor/tree/v2.1.0",
                 "issues": "https://github.com/tchoblond59/SSMotionSensor/issues"
             },
-            "time": "2026-12-28T14:41:09+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "tchoblond59/ssrelay",
-            "version": "v2.0.0",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/SSRelay.git",
-                "reference": "dff2fe951ae67602c68b0ae17a407df6ee743456"
+                "reference": "7735c8d7add328244116982e1cc234c0923a8174"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSRelay/zipball/dff2fe951ae67602c68b0ae17a407df6ee743456",
-                "reference": "dff2fe951ae67602c68b0ae17a407df6ee743456",
+                "url": "https://api.github.com/repos/tchoblond59/SSRelay/zipball/7735c8d7add328244116982e1cc234c0923a8174",
+                "reference": "7735c8d7add328244116982e1cc234c0923a8174",
                 "shasum": ""
             },
             "require": {
-                "larahome/contracts": "^0.3",
+                "larahome/contracts": "^0.4",
                 "laravel/framework": "^13.0",
                 "php": "^8.4"
             },
@@ -7705,27 +7705,27 @@
             ],
             "description": "Relay Plugin for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/SSRelay/tree/v2.0.0",
+                "source": "https://github.com/tchoblond59/SSRelay/tree/v2.1.0",
                 "issues": "https://github.com/tchoblond59/SSRelay/issues"
             },
-            "time": "2026-12-28T14:41:09+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "tchoblond59/ssrollershutter",
-            "version": "v2.0.0",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/SSRollerShutter.git",
-                "reference": "83c61eba39ad335bddbef5a4a92872bcf235b95a"
+                "reference": "60a9f01fbdc2f79a33e8295a68ba9759a24fb6d2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSRollerShutter/zipball/83c61eba39ad335bddbef5a4a92872bcf235b95a",
-                "reference": "83c61eba39ad335bddbef5a4a92872bcf235b95a",
+                "url": "https://api.github.com/repos/tchoblond59/SSRollerShutter/zipball/60a9f01fbdc2f79a33e8295a68ba9759a24fb6d2",
+                "reference": "60a9f01fbdc2f79a33e8295a68ba9759a24fb6d2",
                 "shasum": ""
             },
             "require": {
-                "larahome/contracts": "^0.3",
+                "larahome/contracts": "^0.4",
                 "laravel/framework": "^13.0",
                 "php": "^8.4"
             },
@@ -7758,27 +7758,27 @@
             ],
             "description": "Plugins that control roller shutter for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/SSRollerShutter/tree/v2.0.0",
+                "source": "https://github.com/tchoblond59/SSRollerShutter/tree/v2.1.0",
                 "issues": "https://github.com/tchoblond59/SSRollerShutter/issues"
             },
-            "time": "2026-12-28T14:41:09+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "tchoblond59/sstemp",
-            "version": "v2.0.0",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tchoblond59/SSTemp.git",
-                "reference": "dbd15a3d96002c8ee193bbf4ffee43b8baffe13a"
+                "reference": "226acb27dc6f5254e500dd4f4b2748e0a992cf17"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tchoblond59/SSTemp/zipball/dbd15a3d96002c8ee193bbf4ffee43b8baffe13a",
-                "reference": "dbd15a3d96002c8ee193bbf4ffee43b8baffe13a",
+                "url": "https://api.github.com/repos/tchoblond59/SSTemp/zipball/226acb27dc6f5254e500dd4f4b2748e0a992cf17",
+                "reference": "226acb27dc6f5254e500dd4f4b2748e0a992cf17",
                 "shasum": ""
             },
             "require": {
-                "larahome/contracts": "^0.3",
+                "larahome/contracts": "^0.4",
                 "laravel/framework": "^13.0",
                 "php": "^8.4"
             },
@@ -7811,10 +7811,10 @@
             ],
             "description": "Temperature and humidity sensor plugin for LaraHome",
             "support": {
-                "source": "https://github.com/tchoblond59/SSTemp/tree/v2.0.0",
+                "source": "https://github.com/tchoblond59/SSTemp/tree/v2.1.0",
                 "issues": "https://github.com/tchoblond59/SSTemp/issues"
             },
-            "time": "2026-12-28T14:41:09+00:00"
+            "time": "2026-12-29T08:20:15+00:00"
         },
         {
             "name": "tijsverkoyen/css-to-inline-styles",

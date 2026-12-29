@@ -77,7 +77,9 @@ flowchart LR
 
 En mode connecté, un seul service `larahome-mqtt` reçoit les mesures. Il remplace M2L et son API HTTP. Reverb assure le temps réel avec le client Laravel Echo dans Vue. Voir le [guide MQTT](docs/domotique.md) et le [déploiement](docs/deploiement.md).
 
-Les sept plugins sont des paquets Composer indépendants en version 2.x qui embarquent leurs widgets Vue et leurs pages Inertia. Ils utilisent [larahome/contracts 0.3.1](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.3.1). Le [guide des plugins](docs/plugins.md) détaille les dépôts, les identifiants stables, la migration et les contrats. [SSRelay](https://github.com/tchoblond59/SSRelay) sert d’exemple pour les commandes et [CompteurCycle](docs/compteur-cycle.md) pour le suivi des cycles.
+La page Messages affiche les [descriptions des trames MySensors](docs/domotique.md#interpréter-une-trame) dans l’historique et en direct. Les valeurs brutes et les interprétations concurrentes restent consultables.
+
+Les sept plugins sont des paquets Composer indépendants en version 2.x qui embarquent leurs widgets Vue et leurs pages Inertia. Ils utilisent [larahome/contracts 0.4.0](https://github.com/tchoblond59/LaraHome-Contracts/tree/v0.4.0). Le [guide des plugins](docs/plugins.md) détaille les dépôts, les identifiants stables, la migration et les contrats. [SSRelay](https://github.com/tchoblond59/SSRelay) sert d’exemple pour les commandes et [CompteurCycle](docs/compteur-cycle.md) pour le suivi des cycles.
 
 Les composants se déclarent dans chaque paquet via `extra.larahome.frontend`. Le [SDK Vue](docs/plugins.md#sdk-vue) expose les états, les actions et les mises en page. Installer les paquets avec Composer avant de lancer Vite.
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Message;
+use App\Messages\MessageDescriptionResolver;
 use App\Sensor;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Inertia\Inertia;
 class MessageController extends Controller
 {
 
-    public function index(Request $request)
+    public function index(Request $request, MessageDescriptionResolver $descriptions)
     {
         $this->validate($request, [
             'dateL' => 'nullable|required_with:dateN|date_format:Y-m-d\TH:i',
@@ -101,11 +102,14 @@ class MessageController extends Controller
             53 => 'V_EC',	// S_WATER_QUALITY, water electric conductivity μS/cm (microSiemens/cm)
         ];
 
+        $messages = $query->latest()->latest('id')->simplePaginate(50)->withQueryString();
+        $descriptions->describe($messages->items());
+
         return Inertia::render('Messages', [
             'reverbKey' => config('broadcasting.dashboard_enabled') ? config('broadcasting.connections.reverb.key') : null,
             'source' => isset($sensor) ? $sensor->only(['node_address', 'sensor_address']) : null,
             'dateRange' => $request->filled('dateL') ? [$from->toISOString(), $until->toISOString()] : null,
-            'messages' => $query->latest()->latest('id')->simplePaginate(50)->withQueryString(),
+            'messages' => $messages,
             'sensors' => Sensor::orderBy('name')->get(['id', 'name']),
             'filters' => $request->only('sensor', 'command', 'type', 'dateL', 'dateN'),
             'tab_commands' => $tab_commands,

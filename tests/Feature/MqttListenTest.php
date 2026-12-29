@@ -32,6 +32,7 @@ class MqttListenTest extends TestCase
             'message.received',
             Mockery::on(fn ($row) => $row['value'] === '0' && $row['command'] === 0 && $row['type'] === 0
                 && $row['node_address'] === 1 && $row['sensor_address'] === 2 && $row['ack'] === 0
+                && $row['description']['matches'][0]['id'] === 'larahome'
                 && isset($row['created_at']) && \App\Message::whereKey($row['id'])->exists())
         );
         $receiver = app(MySensorsReceiver::class);

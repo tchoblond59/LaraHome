@@ -2,6 +2,12 @@
 
 [README](../readme.md) · [Plugins](plugins.md) · [API du dashboard](frontend.md)
 
+## Interpréter une trame
+
+La colonne Description affiche la proposition prioritaire et la colonne Valeur brute conserve la trame d’origine. Déplier le nom du plugin pour voir les autres interprétations, leur priorité et les égalités. Une alerte reste visible même si elle provient d’une proposition secondaire. Le [guide des plugins](plugins.md#décrire-une-trame-mysensors) explique le classement.
+
+En l’absence de signature connue, un SET de type V_TEXT reste un message texte. Par exemple, `OK e=49` est conservé tel quel sans attribuer de signification au champ `e`.
+
 ## Messages en direct
 
 Avec `DASHBOARD_REALTIME=true` et Reverb configuré, la première page de `/message` affiche « En direct » après connexion au canal privé `messages`. Les utilisateurs authentifiés reçoivent les trames MySensors enregistrées via `message.received`. Les filtres de capteur, de commande, de type et de dates limitent l’affichage dans le navigateur. Les 50 messages les plus récents restent visibles, du plus récent au plus ancien.
