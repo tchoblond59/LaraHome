@@ -23,7 +23,7 @@
         "spatie/eloquent-sortable": "^5.0",
         "spatie/laravel-permission": "^8.0",
         "tchoblond59/compteurcycle": "^2.1",
-        "tchoblond59/laralight": "^2.2",
+        "tchoblond59/laralight": "^2.3",
         "tchoblond59/sscompteur": "^2.1",
         "tchoblond59/ssmotionsensor": "^2.1",
         "tchoblond59/ssrelay": "^2.1",

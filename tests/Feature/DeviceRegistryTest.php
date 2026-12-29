@@ -20,6 +20,18 @@ class DeviceRegistryTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function testOnePluginCanOfferSeparateControlsAndDiagnosticWidgets(): void
+    {
+        $id = 'tchoblond59/laralight';
+        \App\Plugin::updateOrCreate(['composer_name' => $id], ['enable' => true]);
+        $options = array_column(app(PluginManager::class)->deviceOptions(), 'name', 'device_type');
+        self::assertSame('LaraLight · Éclairage', $options[$id.':light']);
+        self::assertSame('LaraLight · Diagnostic UltiLight', $options[$id.':ultilight']);
+        $registry = app(DeviceRegistry::class);
+        self::assertSame('dimmer', $registry->widget($id.':light')->component);
+        self::assertSame('ultilight', $registry->widget($id.':ultilight')->component);
+    }
+
     public function testStableDeviceTypesResolveWithoutAdditionalQueries(): void
     {
         $sensor = Sensor::create([

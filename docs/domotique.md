@@ -6,7 +6,13 @@
 
 La colonne Description affiche la proposition prioritaire et la colonne Valeur brute conserve la trame d’origine. Déplier le nom du plugin pour voir les autres interprétations, leur priorité et les égalités. Une alerte reste visible même si elle provient d’une proposition secondaire. Le [guide des plugins](plugins.md#décrire-une-trame-mysensors) explique le classement.
 
-En l’absence de signature connue, un SET de type V_TEXT reste un message texte. Par exemple, `OK e=49` est conservé tel quel sans attribuer de signification au champ `e`.
+## Diagnostic UltiLight
+
+Avec LaraLight 2.3 activé, Messages reconnaît les SET V_TEXT des enfants 50 et 51 du [firmware V2](https://github.com/tchoblond59/UltiLight). La trame `OK e=49` indique 49 échecs d’écriture cumulés et aucune erreur I²C récente. La trame `ERR c=2 e=49` signale une adresse I²C sans réponse. Les messages qui ne correspondent pas au format restent du texte brut.
+
+Dans **Capteurs**, ajouter deux capteurs **LaraLight · Diagnostic UltiLight** sur le nœud du module (1 par défaut), avec les adresses enfant 50 (variateur 1, 0x3E) et 51 (variateur 2, 0x3F). Ajouter ensuite une carte par capteur au tableau de bord. Conserver les capteurs d’éclairage existants.
+
+Chaque carte affiche le dernier rapport reçu, le compteur et la date du dernier ERR connu. Après trois minutes sans nouveau rapport, la carte signale le silence du module. La roue dentée ouvre l’historique paginé des rapports d’erreur. Cette vue est en lecture seule.
 
 ## Messages en direct
 

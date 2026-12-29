@@ -24,7 +24,7 @@ La liste montre les paquets chargés. La découverte ajoute les paquets absents 
 | [SSRelay](https://github.com/tchoblond59/SSRelay) | `tchoblond59/ssrelay:relay` | Relais simple ou temporisé |
 | [SSTemp](https://github.com/tchoblond59/SSTemp) | `tchoblond59/sstemp:temperature` | Température, humidité et alertes |
 | [SSMotionSensor](https://github.com/tchoblond59/SSMotionSensor) | `tchoblond59/ssmotionsensor:motion` | Mouvement |
-| [LaraLight](https://github.com/tchoblond59/LaraLight) | `tchoblond59/laralight:light` | Éclairage et extinction automatique |
+| [LaraLight](https://github.com/tchoblond59/LaraLight) | `tchoblond59/laralight:light`, `tchoblond59/laralight:ultilight` | Éclairage, extinction automatique et [diagnostic UltiLight](domotique.md#diagnostic-ultilight) |
 | [SSRollerShutter](https://github.com/tchoblond59/SSRollerShutter) | `tchoblond59/ssrollershutter:shutter` | Volets et calibration |
 | [SSCompteur](https://github.com/tchoblond59/SSCompteur) | `tchoblond59/sscompteur:meter` | Énergie et coût |
 | [CompteurCycle](https://github.com/tchoblond59/LaraHome-CompteurCycle) | `tchoblond59/compteurcycle:counter` | [Cycles, porte et erreurs](compteur-cycle.md) |
@@ -218,3 +218,15 @@ lumineux de la position du volet grâce au capteur associé. SSRelay décode les
 SSMotionSensor les transitions de mouvement, SSCompteur l’énergie selon `SSCOMPTEUR_TYPE`,
 CompteurCycle les états de porte, les erreurs et les cycles. SSTemp propose aussi une interprétation
 générique des températures et de l’humidité.
+
+## Plusieurs widgets dans un plugin
+
+Un même paquet peut fournir plusieurs types de capteurs. Déclarer une entrée dans
+`devices()` par type et une `WidgetDefinition` de même identifiant dans `widgets()`.
+Le formulaire des capteurs utilise le nom de la définition comme libellé et conserve
+la clé technique en base. Chaque type peut déclarer sa propre route dans `settingsRoutes()`.
+
+Dans [LaraLight](https://github.com/tchoblond59/LaraLight), `light` sélectionne le composant
+`dimmer` et la page `Settings`. Le type `ultilight` sélectionne le composant `ultilight`
+et la page `Diagnostic`. L’entrée Vue du plugin enregistre les deux composants et les deux
+pages dans `definePlugin`. Les actions ne sont exposées que par le variateur.

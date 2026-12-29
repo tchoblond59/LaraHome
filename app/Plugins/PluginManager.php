@@ -5,6 +5,7 @@ namespace App\Plugins;
 use LaraHome\Contracts\Plugins\PluginInterface;
 use LaraHome\Contracts\Plugins\ProvidesMqttSubscriptions;
 use LaraHome\Contracts\Plugins\ProvidesMessageDescriptions;
+use LaraHome\Contracts\Widgets\ProvidesWidgets;
 use App\Plugin;
 use Composer\InstalledVersions;
 use LogicException;
@@ -42,10 +43,17 @@ final class PluginManager
             }
 
             $types = $plugin->devices();
+            $labels = [];
+            if (count($types) > 1 && $plugin instanceof ProvidesWidgets) {
+                foreach ($plugin->widgets() as $widget) {
+                    $definition = $widget->definition();
+                    $labels[$definition->id] = $definition->name;
+                }
+            }
             foreach (array_keys($types) as $type) {
                 $options[] = [
                     'device_type' => $id.':'.$type,
-                    'name' => $plugin->definition()->name.(count($types) > 1 ? ' · '.$type : ''),
+                    'name' => $plugin->definition()->name.(count($types) > 1 ? ' · '.($labels[$type] ?? $type) : ''),
                 ];
             }
         }

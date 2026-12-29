@@ -170,6 +170,25 @@ try {
   await page.reload()
   await page.getByText('Widget indisponible', { exact: true }).waitFor({ timeout: 5000 })
   await page.getByText('Ouverte', { exact: true }).waitFor({ timeout: 5000 })
+  const diagnostic = {
+    address: '0x3E', code: null, errors: 49, detail: 'Aucune erreur I²C récente',
+    seen: new Date().toISOString(), lastError: null, timeout: 180,
+  }
+  data.props.widgets = [{ ...data.props.widgets[0], kind: 'ultilight', name: 'Module 1',
+    plugin: 'tchoblond59/laralight', component: 'ultilight', state: diagnostic, actions: [], value: 49 }]
+  await page.reload()
+  await page.getByText('Aucune erreur I²C récente', { exact: true }).waitFor({ timeout: 5000 })
+  assert(await page.getByText('I²C 0x3E · 49 erreurs').isVisible())
+  diagnostic.seen = new Date(Date.now() - 181000).toISOString()
+  await page.reload()
+  await page.getByText('Silence depuis 3 min ou plus').waitFor({ timeout: 5000 })
+  data.component = 'tchoblond59/laralight::Diagnostic'
+  data.props = { errors: {}, userName: 'Camille', csrf: 'test', preview: true,
+    widget: { id: 2, name: 'Module 1', dashboard_id: 1, sensor_id: 7 }, diagnostic,
+    history: { data: [{ id: 1, date: diagnostic.seen, value: 'ERR c=2 e=49', detail: 'Adresse I²C sans réponse' }] } }
+  await page.reload()
+  await page.getByText('ERR c=2 e=49', { exact: true }).waitFor({ timeout: 5000 })
+  assert(await page.getByText('Adresse I²C sans réponse').isVisible())
   data.component = 'tchoblond59/compteurcycle::Settings'
   data.props = { errors: {}, userName: 'Camille', csrf: 'test', widget: { id: 2, name: 'Porte', dashboard_id: 1 },
     kind: 'counter', preview: true, config: null }
